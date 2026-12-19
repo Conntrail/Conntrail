@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Use cases · Conntrail</title>
-  <meta name="description" content="Four real-world AI failure patterns, each shown as an incident, Conntrail's detection of it, and the fix.">
+  <title>Storyboards · Conntrail</title>
+  <meta name="description" content="Four AI failure patterns, each storyboarded in four frames: what the user saw, what Conntrail measured, what the team changed, and what the user saw after.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -39,14 +39,21 @@
   <main id="main">
     <section class="use-cases">
       <div class="page-head grid-bg">
-        <p class="eyebrow">The evidence</p>
-        <h1>What this looks like when it breaks</h1>
+        <p class="eyebrow">The storyboard</p>
+        <h1>Four stories, frame by frame</h1>
         <p class="subtitle">
-          Four failure patterns from the wild. Pick one; the traces are precomputed,
-          so nothing here calls a model or costs anything to view. Then flip
-          <strong>Incident / After fix</strong> to see the same moment once the routing is repaired.
+          Each story has four frames: what the user saw, what Conntrail measured for
+          the PM, what the team changed, and what the user saw after. Pick a case;
+          the traces are precomputed, so nothing here calls a model or costs
+          anything to view.
         </p>
-        <p class="pos-link"><a href="index.html#film">Watch the 30-second explainer →</a></p>
+        <p class="storyboard-contract">
+          Conntrail measures and classifies; it does not edit your agent or apply
+          a fix. The decision frame shows what the team changed. After views
+          recompute entropy from the team's changed route labels, and cost blocks
+          are fixture examples; both are labelled as illustrative.
+        </p>
+        <p class="pos-link"><a href="index.html#story">See the homepage storyboard →</a></p>
       </div>
 
       <div class="case-picker" id="case-picker" role="tablist" aria-label="Use cases"></div>
@@ -54,7 +61,7 @@
       <article class="case" id="case-view" aria-live="polite"></article>
 
       <noscript>
-        <p class="subtitle">The interactive case viewer needs JavaScript. The method, stability
+        <p class="subtitle">The interactive storyboard needs JavaScript. The method, stability
         labels and pricing pages read fine without it.</p>
       </noscript>
     </section>

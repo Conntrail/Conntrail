@@ -17,14 +17,15 @@ material — it is intentionally kept out of the SDK packages in `src/`.
 
 ```
 demo/site/
-  index.html            hero + positioning + links to the other pages
-  use-cases.html        the four incidents (picker + incident/after-fix view)
+  index.html            hero, four-frame homepage storyboard, live demo, method, links
+  use-cases.html        four stories, each a four-frame storyboard with a step/board toggle
   live.html             run Conntrail live on your own message (free models)
-  how-it-works.html     method, stability labels, failure classifier
+  how-it-works.html     four-frame method board, failure classifier, boundaries, labels
+  compare.html          Conntrail compared with Arize Phoenix, Langfuse, LangSmith
   pricing.html          self-hosted vs managed enterprise
   contact.html          contact form
   style.css             visual language: one stylesheet, custom properties, light/dark
-  app.js                per-page init: demo (use-cases), contact form, active nav
+  app.js                storyboard stepper, use-case renderer, contact form, active nav
   live.js               live-demo page logic (calls the demo/service API)
   config.js             runtime config: demo API URL + Turnstile site key
   favicon.svg           brand mark (one node, three routes)
@@ -44,21 +45,32 @@ with a bring-your-own-key escape hatch. Set the deployed API URL in
 `config.js` (`CONNTRAIL_DEMO_API`); when previewing on localhost the page calls
 `http://127.0.0.1:8000` automatically.
 
-## Use cases
+## Use cases and storyboards
 
-Four real-world failure patterns (fictional companies, real patterns). Each
-shows a simulated user-facing surface, Conntrail's detection, and — via the
-**Incident / After fix** toggle — the user-facing outcome after the fix (e.g.
-the WhatsApp chat that escalates and cancels in time instead of looping):
+Four real-world failure patterns (fictional companies, real patterns). Each is
+presented as a four-frame storyboard, stepping through both points of view:
+
+1. Frame 01, user side: what the user saw at the incident.
+2. Frame 02, PM side: what Conntrail captured (entropy, attribution, variants,
+   failure signals).
+3. Frame 03, PM side: the decision the team made. Conntrail measures and
+   classifies; it does not edit the agent or apply a fix.
+4. Frame 04, user side: what the user saw after the team's change.
+
+The homepage carries a compact storyboard of the NorthPeak refund case; each
+page lets the reader step frame by frame or flip to **All frames**.
 
 1. Support chatbot invents a refund policy (Cursor / Air Canada / Priceline)
 2. WhatsApp order bot misses the escalation window (Zomato + WhatsApp API errors)
 3. Lead-gen bot buries a high-intent buyer (false confidence)
-4. Provider outage goes unnoticed until users churn — Conntrail classifies and escalates (OpenAI/Anthropic status incidents)
+4. Provider outage goes unnoticed until users churn: Conntrail classifies each
+   failing node and fires `on_alert`; wiring the classifications to on-call and
+   fallbacks is the team's runbook (OpenAI status incidents)
 
 Entropy, stability, attribution and the counterfactual are **derived** from the
 frozen route labels by `demo/fixtures/build_fixtures.py` using the SDK's own
-`routing_entropy` and attribution table — they are not hand-typed.
+`routing_entropy` and attribution table — they are not hand-typed. Scenario copy,
+cost blocks and after views are illustrative and labelled as such in the UI.
 
 ## Regenerate the fixtures
 
@@ -137,10 +149,21 @@ python -m http.server 8080 --directory demo/site
 
 ## Constraints (do not drift)
 
-- Precomputed fixtures only; no live calls in the use-case pages.
+- Precomputed fixtures only; no live calls in the use-case pages. The live
+  page labels the frozen fixture fallback when the demo service is unreachable.
 - The live demo runs free models only, capped, never a paid model.
 - The improvement loop (CPE-GEPA) is **experimental** — one footer link, never
   in the pitch, pricing, or demo flow.
-- Self-hosted is available now; managed enterprise is labelled "in progress".
-- Every figure shown is derived from a signal Conntrail measured; the page
-  recommends nothing.
+- Self-hosted is available now; managed enterprise is labelled "in progress"
+  and its planned features are marked "Planned".
+- **Do not claim capabilities Conntrail does not have.** It measures and
+  classifies; it does not change the agent, apply fixes, page on-call, or run a
+  status page. `on_alert` is a callback the team wires into its own runbook.
+  Attribution is a fixed priority table (opposite, then neutral, then similar);
+  the counterfactual route is the route the node actually took under the
+  variant that flipped.
+- Cost capture observes LangChain LLM calls only (best effort); `cost_usd` is
+  a price-table estimate, not an invoice. After views and cost blocks in the
+  fixtures are illustrative and labelled as such.
+- Cost audit report (`conntrail report --kind cost`) exists; the AI Act report
+  kind is not implemented and must not be advertised.

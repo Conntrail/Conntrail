@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-10T04:25:25.500385+00:00",
+  "generated_at": "2026-12-19T00:10:56.488314+00:00",
   "mode": "offline",
   "records": [
     {
@@ -35,9 +35,9 @@
       },
       "stability": "fragile",
       "status": "ok",
-      "timestamp": "2026-10-10T04:25:25.500336+00:00",
+      "timestamp": "2026-12-19T00:10:56.488272+00:00",
       "token_usage": null,
-      "trace_id": "1e16310a-5a3b-4a3f-a21f-559d87893d59"
+      "trace_id": "318ccbf1-7218-4662-9e29-5cddb5e7c41a"
     },
     {
       "analysis_overhead": {
@@ -72,9 +72,9 @@
       },
       "stability": "fragile",
       "status": "ok",
-      "timestamp": "2026-10-10T04:25:25.500355+00:00",
+      "timestamp": "2026-12-19T00:10:56.488290+00:00",
       "token_usage": null,
-      "trace_id": "8fd51c11-cf18-4297-8ea9-f9416ccef19e"
+      "trace_id": "c9718654-fc5f-465f-849a-ca3b57b746c9"
     },
     {
       "analysis_overhead": {
@@ -109,9 +109,9 @@
       },
       "stability": "fragile",
       "status": "ok",
-      "timestamp": "2026-10-10T04:25:25.500364+00:00",
+      "timestamp": "2026-12-19T00:10:56.488299+00:00",
       "token_usage": null,
-      "trace_id": "d73edc07-99d6-49bd-a4ee-2d7ae4886918"
+      "trace_id": "3052b9ef-f4fe-4ad9-9260-5fc7c7040c34"
     }
   ],
   "use_cases": [
@@ -192,7 +192,7 @@
         }
       },
       "id": "support-chatbot-policy",
-      "incident": "A customer asks whether a non-refundable booking can be refunded. The bot invents an exception, in writing. The decision looks identical on every rephrase of the *same* question, until one paraphrase flips it.",
+      "incident": "A customer asks whether a non-refundable booking can be refunded. The bot invents an exception, in writing. The decision looks identical on every rephrase of the same question, until one paraphrase flips it.",
       "source_refs": [
         {
           "label": "Cursor support bot invented a policy (Ars Technica, 2025)",
@@ -207,6 +207,13 @@
           "url": "https://vibegraveyard.ai/story/priceline-penny-chatbot-fake-refund/"
         }
       ],
+      "story": {
+        "decision": "The team routes refund-eligibility questions to a policy check plus a human: the bot may explain a policy, it may not create one. Conntrail measured the trace; the team changed the routing.",
+        "logline": "A support bot invents a refund exception in writing. The trace shows the route was one rephrasing away from escalating.",
+        "pm_measure": "Conntrail re-runs support_reply on three perturbed inputs. Similar holds policy_answer, neutral flips to escalate, opposite flips to decline. Entropy 0.75 fragile, attributed to semantic intensity.",
+        "user_after": "The bot checks the policy first. A human confirms the fare is non-refundable and offers a date change or credit. No fabricated exception.",
+        "user_before": "The customer asks about a non-refundable kayak tour. The bot answers with confidence and invents a refund exception, twice."
+      },
       "surface": {
         "channel_label": "Website support chat",
         "kind": "web_chat",
@@ -272,7 +279,7 @@
           "node_id": "notify_agent"
         },
         {
-          "detail": "Escalation intent resolved to 'order_status'. No route signal for a time-critical cancel.",
+          "detail": "A follow-up escalation call returned no parseable route (route: unknown); classified as malformed_output.",
           "failure_category": "malformed_output",
           "node_id": "whatsapp_router"
         }
@@ -364,6 +371,13 @@
           "url": "https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes"
         }
       ],
+      "story": {
+        "decision": "The team treats cancel and modify intent as a fast lane, escalates immediately, and fails over the notify template to SMS when Meta pauses it. Conntrail recorded the unstable route and the failed notify call; the team made the change.",
+        "logline": "A time-critical cancel loops in order status while the notify template is paused. Two signals, both classified.",
+        "pm_measure": "The router's original route is order_status. Neutral flips to escalate_human and opposite flips to cancel_order. Two failure signals are recorded: retry_loop on notify_agent and malformed_output on a follow-up router call with no parseable route.",
+        "user_after": "The bot escalates on the first message. The kitchen removes the extra items before pickup and confirms the updated total.",
+        "user_before": "The customer adds items by mistake and asks to cancel before pickup. The bot keeps answering order status, and the escalation template fails."
+      },
       "surface": {
         "channel_label": "WhatsApp Business",
         "contact": "Saffron Kitchen",
@@ -425,7 +439,7 @@
           },
           {
             "role": "system",
-            "text": "Escalated in 6s \u00b7 template failure failed over to SMS \u00b7 cancel completed before pickup."
+            "text": "Team fast lane: escalated, template failed over to SMS, cancel completed before pickup."
           }
         ]
       },
@@ -521,6 +535,13 @@
           "url": "https://www.lift-ai.com/blog/ai-sdrs-and-chatbots"
         }
       ],
+      "story": {
+        "decision": "The team scores intent from scope and behaviour, not phrasing: multi-seat plus compliance goes to sales. Conntrail measured the flip; the team rewrote the routing rule.",
+        "logline": "An enterprise buyer asks a technical question and gets routed to nurture. The same scope flips to sales under a different phrasing.",
+        "pm_measure": "The qualify_lead route is nurture. Similar holds nurture, neutral flips to support, opposite flips to sales. Entropy 0.75 fragile: phrasing, not scope, is deciding the route.",
+        "user_after": "Priya is routed to sales in real time. The student enquiry is still filtered out.",
+        "user_before": "Priya at Northwind asks about SSO and audit logs for 300 analysts. The router sends her to nurture. A sales rep never sees the lead."
+      },
       "surface": {
         "channel_label": "Inbound lead router",
         "kind": "leads",
@@ -608,9 +629,9 @@
             "node_id": "recommend_offer"
           }
         ],
-        "error_message": "Upstream provider returned 503; 4 retries exhausted.",
-        "error_type": "RetryExhaustedError",
-        "failure_category": "retry_loop",
+        "error_message": "OpenAI returned 503 on 41 calls.",
+        "error_type": "InternalServerError",
+        "failure_category": "exception",
         "kind": "failure"
       },
       "channel": "outage",
@@ -622,7 +643,7 @@
           "total_tokens": 1440
         },
         "incident": {
-          "note": "Retries and timeouts burn tokens for no result. Conntrail measures the waste so you can cap it.",
+          "note": "Retries and timeouts burn tokens for no result. Conntrail measures the token cost it can observe so the team can cap it.",
           "wasted_cost_usd": 0.00935,
           "wasted_tokens": 18700
         }
@@ -650,31 +671,38 @@
             "node_id": "recommend_offer"
           }
         ],
-        "error_message": "Upstream provider returned 503; 4 retries exhausted.",
-        "error_type": "RetryExhaustedError",
-        "failure_category": "retry_loop",
+        "error_message": "OpenAI returned 503 on 41 calls.",
+        "error_type": "InternalServerError",
+        "failure_category": "exception",
         "kind": "failure",
         "node_id": "chat_reply"
       },
       "fix": {
-        "after_label": "escalated",
-        "after_note": "Conntrail classified every failing node and escalated in 38s. On-call paged and users notified before the churn started.",
-        "summary": "Detect the degradation as it starts and escalate before customers churn: Conntrail classifies each failing node and fires one incident the moment error rates rise, so you notify users and get ahead of it instead of finding out from cancellations."
+        "after_label": "routed to on-call",
+        "after_note": "Conntrail classified every failing node and fired on_alert. The team's runbook paged on-call and updated users before churn set in.",
+        "summary": "Wire Conntrail's on_alert callback and failure categories into the on-call runbook: fail over on exceptions, cap retries on retry loops, enforce a timeout budget, and serve a safe default on malformed output. Conntrail classifies; the team's runbook acts."
       },
       "id": "provider-outage",
-      "incident": "An upstream provider incident elevates error rates and latency. Support nodes throw, summarisation loops on retries, classification times out, and one node silently returns malformed output. Conntrail classifies all four.",
+      "incident": "An upstream provider incident elevates error rates and latency. Support nodes throw, summarisation loops on retries, classification times out, and one node returns malformed output. No alert was wired, so the team learns from complaints. Conntrail's traces carry the classifications.",
       "source_refs": [
         {
           "label": "OpenAI status: elevated errors and latency incidents",
           "url": "https://status.openai.com/history"
         }
       ],
+      "story": {
+        "decision": "The team wires Conntrail's on_alert callback and the collector's failure categories into its on-call runbook: fail over on exceptions, cap retries on retry loops, enforce a timeout budget, serve a safe default on malformed output. Conntrail classifies; the team's runbook acts.",
+        "logline": "An upstream provider degrades. Four nodes fail in four different ways. Conntrail classifies each one.",
+        "pm_measure": "Conntrail records four failure categories from SDK signals: exception on chat_reply, retry_loop on summarize_ticket, timeout on classify_intent, malformed_output on recommend_offer. Each trace carries its status, error type, latency, and any LangChain-observed token usage.",
+        "user_after": "The team's runbook catches the failure mode early, pages on-call, and tells users what to expect while failover runs.",
+        "user_before": "Users hit errors and long waits. The team hears about it from complaints six hours later because no alert was wired to Conntrail's error traces."
+      },
       "surface": {
         "channel_label": "Service status",
         "incident": {
           "label": "Unacknowledged",
           "level": "critical",
-          "note": "No alert fired. The outage was noticed when active users complained, six hours and a churn spike later."
+          "note": "No alert was wired to Conntrail's error traces. The outage was noticed when active users complained, six hours and a churn spike later."
         },
         "kind": "outage",
         "services": [
@@ -707,39 +735,39 @@
       "surface_after": {
         "channel_label": "Service status",
         "incident": {
-          "label": "Escalated in 38s",
+          "label": "Routed to on-call",
           "level": "escalated",
-          "note": "Conntrail flagged the failing nodes the moment error rates rose, paged on-call and updated the status page, before active users started leaving."
+          "note": "The team wired Conntrail's on_alert callback and failure categories into its incident runbook. Each failure mode has a response: fail over, cap retries, enforce a timeout, serve a safe default."
         },
         "kind": "outage",
         "services": [
           {
-            "detail": "OpenAI 503. On-call paged, users told to retry shortly",
+            "detail": "OpenAI 503. Exception classified; team runbook fails over",
             "failure_category": "exception",
             "name": "chat_reply",
             "status": "down"
           },
           {
-            "detail": "Retry loop capped; incident escalated, queue draining",
+            "detail": "Retry loop capped by the team runbook; queue draining",
             "failure_category": "retry_loop",
             "name": "summarize_ticket",
             "status": "degraded"
           },
           {
-            "detail": "Timeout alert fired at 38s; traffic shed to protect active users",
+            "detail": "Timeout record fired on_alert; traffic shed to protect active users",
             "failure_category": "timeout",
             "name": "classify_intent",
             "status": "degraded"
           },
           {
-            "detail": "Malformed route flagged; safe default served",
+            "detail": "Malformed route flagged; team runbook serves a safe default",
             "failure_category": "malformed_output",
             "name": "recommend_offer",
             "status": "degraded"
           }
         ]
       },
-      "tagline": "Every LLM node fails at once. Conntrail names each failure, and its cost, instead of one vague 500.",
+      "tagline": "Every LLM node fails at once. Conntrail tags each failed call with a category and its cost instead of one vague 500.",
       "title": "The AI provider goes down and the platform goes with it"
     }
   ]

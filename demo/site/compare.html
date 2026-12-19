@@ -70,44 +70,44 @@
             <tr>
               <th scope="row">Tracing &amp; logs</th>
               <td class="is-us"><span class="c-yes">Yes</span> (own collector)</td>
-              <td><span class="c-yes">Yes</span> — OTel / OpenInference</td>
-              <td><span class="c-yes">Yes</span> — OTel</td>
+              <td><span class="c-yes">Yes</span>: OTel / OpenInference</td>
+              <td><span class="c-yes">Yes</span>: OTel</td>
               <td><span class="c-yes">Yes</span></td>
             </tr>
             <tr>
               <th scope="row">Cost &amp; latency</th>
               <td class="is-us"><span class="c-yes">Yes</span> + cost findings</td>
               <td><span class="c-yes">Yes</span></td>
-              <td><span class="c-yes">Yes</span> — dashboards</td>
-              <td><span class="c-yes">Yes</span> — dashboards</td>
+              <td><span class="c-yes">Yes</span>: dashboards</td>
+              <td><span class="c-yes">Yes</span>: dashboards</td>
             </tr>
             <tr>
-              <th scope="row">Evals &amp; prompt management</th>
-              <td class="is-us"><span class="c-partial">Experimental</span> (CPE-GEPA)</td>
-              <td><span class="c-yes">Yes</span> — playground, experiments</td>
-              <td><span class="c-yes">Yes</span> — prompt mgmt, datasets</td>
-              <td><span class="c-yes">Yes</span> — datasets, automations</td>
+              <th scope="row">Evals &amp; prompt optimization</th>
+              <td class="is-us"><span class="c-partial">Experimental</span> (CPE-GEPA example)</td>
+              <td><span class="c-yes">Yes</span>: playground, experiments</td>
+              <td><span class="c-yes">Yes</span>: prompt mgmt, datasets</td>
+              <td><span class="c-yes">Yes</span>: datasets, automations</td>
             </tr>
             <tr>
               <th scope="row">Stability under semantic perturbation</th>
-              <td class="is-us"><span class="c-yes">Yes</span> — the product</td>
-              <td><span class="c-no">—</span></td>
-              <td><span class="c-no">—</span></td>
-              <td><span class="c-no">—</span></td>
+              <td class="is-us"><span class="c-yes">Yes</span>: the product</td>
+              <td><span class="c-no">No</span></td>
+              <td><span class="c-no">No</span></td>
+              <td><span class="c-no">No</span></td>
             </tr>
             <tr>
               <th scope="row">Which dimension flipped the route</th>
-              <td class="is-us"><span class="c-yes">Yes</span> — attribution</td>
-              <td><span class="c-no">—</span></td>
-              <td><span class="c-no">—</span></td>
-              <td><span class="c-no">—</span></td>
+              <td class="is-us"><span class="c-yes">Yes</span>: fixed priority table</td>
+              <td><span class="c-no">No</span></td>
+              <td><span class="c-no">No</span></td>
+              <td><span class="c-no">No</span></td>
             </tr>
             <tr>
               <th scope="row">Counterfactual route</th>
-              <td class="is-us"><span class="c-yes">Yes</span></td>
-              <td><span class="c-no">—</span></td>
-              <td><span class="c-no">—</span></td>
-              <td><span class="c-no">—</span></td>
+              <td class="is-us"><span class="c-yes">Yes</span>: route under the flipped variant</td>
+              <td><span class="c-no">No</span></td>
+              <td><span class="c-no">No</span></td>
+              <td><span class="c-no">No</span></td>
             </tr>
             <tr>
               <th scope="row">Deployment</th>
@@ -122,7 +122,7 @@
 
       <p class="trust">
         Feature sets from each tool's public docs (Oct 2026). Conntrail records to its own
-        collector and keeps data on your infrastructure — it doesn't ask you to replace your
+        collector and keeps data on your infrastructure. It does not ask you to replace your
         trace store.
       </p>
     </section>
@@ -136,17 +136,17 @@
         <div class="compare-card">
           <h3>Arize Phoenix</h3>
           <p>Open-source tracing and evaluation built on OpenTelemetry/OpenInference. Great for inspecting runs, scoring outputs, and running experiments on datasets.</p>
-          <p class="compare-when"><strong>Add Conntrail when</strong> you need to know whether a routing decision would flip under a paraphrase or a tone change — the number Phoenix doesn't compute.</p>
+          <p class="compare-when"><strong>Add Conntrail when</strong> you need to know whether a routing decision would flip under a paraphrase or a tone change: the number Phoenix doesn't compute.</p>
         </div>
         <div class="compare-card">
           <h3>Langfuse</h3>
           <p>Open-source LLM engineering platform: tracing, prompt management, evals, datasets and cost dashboards, self-hosted or managed cloud.</p>
-          <p class="compare-when"><strong>Add Conntrail when</strong> a trace shows what happened but not how brittle the decision was — Conntrail scores the stability of the decision itself.</p>
+          <p class="compare-when"><strong>Add Conntrail when</strong> a trace shows what happened but not how brittle the decision was. Conntrail scores the stability of the decision itself.</p>
         </div>
         <div class="compare-card">
           <h3>LangSmith</h3>
           <p>LangChain's hosted platform for tracing, dashboards, automations and datasets, with Engine to detect recurring failures.</p>
-          <p class="compare-when"><strong>Add Conntrail when</strong> you want a counterfactual — "remove this dimension and the agent takes the other path" — rather than another dashboard.</p>
+          <p class="compare-when"><strong>Add Conntrail when</strong> you want the route the node took under the variant that flipped, not another dashboard.</p>
         </div>
       </div>
     </section>

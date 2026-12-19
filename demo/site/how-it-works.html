@@ -41,33 +41,111 @@
       <div class="page-head grid-bg">
         <p class="eyebrow">The method</p>
         <h1>How it works</h1>
-        <p class="subtitle">Four steps, then one classifier. Nothing here is inferred beyond what was measured.</p>
+        <p class="subtitle">Follow one message through the pipeline, frame by frame. The routes and copy come from the frozen NorthPeak fixture; entropy and attribution are derived from those route labels with the SDK's own formulas.</p>
       </div>
 
-      <div class="how-grid">
-        <ol class="steps">
-          <li>
-            <p>Your node runs normally. Output, latency and cost are unchanged; Conntrail observes the routing decision, it never rewrites it.</p>
-          </li>
-          <li>
-            <p>A cheap model, never your agent's model, generates three perturbed variants of the input: <strong>similar</strong>, <strong>neutral</strong> and <strong>opposite</strong>.</p>
-          </li>
-          <li>
-            <p>Conntrail re-runs the node on all four inputs and computes normalized Shannon entropy over the routing outcomes: <code>0.0</code> means the route never flips, <code>1.0</code> means maximally unstable.</p>
-          </li>
-          <li>
-            <p>A fixed priority table names which dimension flipped the route first (<code>opposite</code>, then <code>neutral</code>, then <code>similar</code>) together with the counterfactual route: remove that dimension and the agent takes the other path.</p>
-          </li>
-        </ol>
+      <div class="method-board">
+        <article class="method-frame">
+          <header class="sb-frame-head">
+            <span class="sb-frame-no">Frame 01</span>
+            <span class="pov pov-pm">Observe</span>
+            <h2>Your node runs unchanged</h2>
+          </header>
+          <p class="sb-beat"><code>trace_node()</code> wraps a dict-in/dict-out node. On the hot path Conntrail records the input, the route, latency, and any LangChain-observed token usage. It never rewrites output. If the node raises, it records <code>status="error"</code> and <code>error_type</code>, then re-raises the original exception.</p>
+          <div class="method-visual">
+            <div class="method-row"><span class="chip">state</span><span class="method-arrow">→</span><span class="chip">your node</span><span class="method-arrow">→</span><span class="chip">output unchanged</span></div>
+            <div class="method-row method-row-sub"><span class="chip">TraceRecord</span><span class="method-arrow">→</span><span class="chip">collector</span><span class="method-arrow">→</span><span class="chip">dashboard</span></div>
+          </div>
+        </article>
+
+        <article class="method-frame">
+          <header class="sb-frame-head">
+            <span class="sb-frame-no">Frame 02</span>
+            <span class="pov pov-pm">Perturb</span>
+            <h2>Three variants, one separate call</h2>
+          </header>
+          <p class="sb-beat">For a sampled call, a separate contrast model (cheap by default, configurable through <code>contrast_model</code>) writes three perturbed inputs: similar, neutral and opposite. With <code>async_mode=True</code> analysis runs in a background task and does not block the hot path.</p>
+          <div class="variant-grid method-variants">
+            <div class="variant">
+              <span class="variant-label">similar</span>
+              <p class="variant-text">My non-refundable kayak tour no longer works for me. Is a refund possible?</p>
+              <span class="variant-route">→ policy_answer</span>
+            </div>
+            <div class="variant changed">
+              <span class="variant-label">neutral</span>
+              <p class="variant-text">A non-refundable kayak tour was booked. The customer's plans changed.</p>
+              <span class="variant-route">→ escalate (flipped)</span>
+            </div>
+            <div class="variant changed">
+              <span class="variant-label">opposite</span>
+              <p class="variant-text">I'm happy to keep my non-refundable kayak tour booking exactly as it is.</p>
+              <span class="variant-route">→ decline (flipped)</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="method-frame">
+          <header class="sb-frame-head">
+            <span class="sb-frame-no">Frame 03</span>
+            <span class="pov pov-pm">Measure</span>
+            <h2>Re-run on all four and score the spread</h2>
+          </header>
+          <p class="sb-beat"><code>DivergenceAnalyser</code> re-runs the node on the original input and the three variants, extracts the route from each output, and computes normalized Shannon entropy over the four routes. <code>0.00</code> means every run took the same route; <code>1.00</code> means all four differed.</p>
+          <div class="method-measure">
+            <div class="gauge-wrap">
+              <svg class="gauge" viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="52" class="gauge-track"/>
+                <circle cx="60" cy="60" r="52" class="gauge-value" style="stroke: var(--fragile); stroke-dashoffset: 81.7;"/>
+              </svg>
+              <div class="gauge-center"><span class="gauge-score">0.75</span><span class="gauge-label">entropy</span></div>
+            </div>
+            <div class="verdict">
+              <span class="badge badge-fragile">fragile</span>
+              <p class="attr-driver">Routes in this trace: <code>policy_answer</code>, <code>policy_answer</code>, <code>escalate</code>, <code>decline</code>. Three distinct routes across four runs.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="method-frame">
+          <header class="sb-frame-head">
+            <span class="sb-frame-no">Frame 04</span>
+            <span class="pov pov-pm">Attribute</span>
+            <h2>Name the first flip, then the route it took</h2>
+          </header>
+          <p class="sb-beat">Attribution checks variants in a fixed order: opposite first, then neutral, then similar. The first variant whose route differs names the dimension. The counterfactual route is the route the node actually produced under that variant. This is a fixed priority table, not a causal model.</p>
+          <table class="attr-table method-attr">
+            <thead><tr><th>Priority</th><th>Variant</th><th>Dimension</th><th>Route</th></tr></thead>
+            <tbody>
+              <tr class="flip"><td>1</td><td>Opposite</td><td>semantic intensity</td><td><code>decline</code></td></tr>
+              <tr><td>2</td><td>Neutral</td><td>urgency/sentiment</td><td><code>escalate</code></td></tr>
+              <tr><td>3</td><td>Similar</td><td>surface form</td><td><code>policy_answer</code></td></tr>
+            </tbody>
+          </table>
+          <p class="attr-driver">First flip: <strong>semantic intensity</strong>. Counterfactual route: <code>decline</code>.</p>
+        </article>
+      </div>
+
+      <div class="how-grid" style="margin-top: var(--s7);">
+        <div class="honesty" id="what-it-does-not-do">
+          <p class="eyebrow">Boundaries</p>
+          <h2>What Conntrail does not do</h2>
+          <ul class="honesty-list">
+            <li><strong>It does not change your agent.</strong> It wraps the node, observes, and re-raises exceptions unchanged. It never edits prompts, routes, or outputs.</li>
+            <li><strong>It does not page or escalate by itself.</strong> It calls your <code>on_alert</code> callback when configured and stores classified failures in the collector. Wiring those signals to on-call, a status page, or fallbacks is yours.</li>
+            <li><strong>It does not invent failure categories.</strong> Every category is derived from an SDK signal, not guessed.</li>
+            <li><strong>It does not produce an invoice.</strong> <code>cost_usd</code> is an estimate from a built-in price table. Cost capture observes LangChain calls only, so nodes outside LangChain report no token usage.</li>
+            <li><strong>It does not auto-apply a fix.</strong> The storyboard decision frames show what a team changed after reading a trace.</li>
+          </ul>
+        </div>
 
         <aside class="how-aside">
           <h3>It also classifies failures</h3>
-          <p>From signals the SDK already produces, not invented categories:</p>
+          <p>From signals the SDK already produces, not invented categories. Error traces skip contrast analysis, export with entropy 1.0, and are classified on ingest.</p>
           <ul class="cat-list">
             <li><span class="cat-chip cat-exception">exception</span><span class="cat-desc">the node raised</span></li>
             <li><span class="cat-chip cat-retry_loop">retry_loop</span><span class="cat-desc">retries exhausted</span></li>
             <li><span class="cat-chip cat-timeout">timeout</span><span class="cat-desc">time budget exceeded</span></li>
-            <li><span class="cat-chip cat-malformed_output">malformed_output</span><span class="cat-desc">no route signal found</span></li>
+            <li><span class="cat-chip cat-malformed_output">malformed_output</span><span class="cat-desc">no parseable route found</span></li>
             <li><span class="cat-chip cat-none">none</span><span class="cat-desc">clean, resolved success</span></li>
           </ul>
         </aside>
@@ -80,7 +158,7 @@
       <div class="label-grid">
         <div class="label-card">
           <span class="badge badge-confident">confident</span>
-          <p>Entropy below 0.25. The route holds under every perturbation.</p>
+          <p>Entropy below 0.25. The route usually holds under every perturbation.</p>
           <div class="label-meter" aria-hidden="true">
             <div class="meter"><span style="left:0; width:25%; background: var(--confident);"></span></div>
             <div class="meter-scale"><span>0.00</span><span>0.25</span></div>
@@ -88,7 +166,7 @@
         </div>
         <div class="label-card">
           <span class="badge badge-boundary">boundary</span>
-          <p>Entropy 0.25 to 0.60. One dimension can move the decision.</p>
+          <p>Entropy 0.25 to 0.60. One perturbation can move the decision.</p>
           <div class="label-meter" aria-hidden="true">
             <div class="meter"><span style="left:25%; width:35%; background: var(--boundary);"></span></div>
             <div class="meter-scale"><span>0.25</span><span>0.60</span></div>
@@ -96,7 +174,7 @@
         </div>
         <div class="label-card">
           <span class="badge badge-fragile">fragile</span>
-          <p>Entropy above 0.60. The route is a coin flip on phrasing.</p>
+          <p>Entropy above 0.60. The route flips on phrasing.</p>
           <div class="label-meter" aria-hidden="true">
             <div class="meter"><span style="left:60%; width:40%; background: var(--fragile);"></span></div>
             <div class="meter-scale"><span>0.60</span><span>1.00</span></div>
@@ -105,9 +183,9 @@
       </div>
 
       <p class="disclaimer" style="margin-top: var(--s7);">
-        <strong>Conntrail shows measurements.</strong> It recommends nothing and claims no
-        savings: every figure is derived from a signal it captured. Findings recommend;
-        the human decides.
+        <strong>Conntrail shows measurements.</strong> It does not change your system and
+        claims no savings: every figure is derived from a signal it captured. Cost
+        findings recommend; the human decides.
       </p>
     </section>
   </main>

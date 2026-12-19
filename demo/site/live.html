@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Live demo — Conntrail</title>
+  <title>Live demo · Conntrail</title>
   <meta name="description" content="Run Conntrail's real contrastive analysis on your own support message. Live, free, no signup.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -29,7 +29,9 @@
         <p class="subtitle">
           Type a customer-support message. Conntrail generates three perturbations,
           re-runs the router on all four inputs, and measures how stable the route is.
-          This is the real SDK against free models, not a replay.
+          Submitted messages run the real SDK against free models. If the free
+          service is asleep or unavailable, a frozen fixture example is shown and
+          labelled as one.
         </p>
       </div>
 
@@ -84,13 +86,15 @@
       </div>
 
       <p class="disclaimer">
-        Conntrail shows measurements; it recommends nothing.
+        Conntrail shows measurements. Attribution is a fixed priority table
+        (opposite, then neutral, then similar); the counterfactual route is the
+        route the node took under the variant that flipped.
       </p>
     </section>
   </main>
 
   <footer class="site-footer">
-    <span>Conntrail — evidence, not guesswork.</span>
+    <span>Conntrail · evidence, not guesswork.</span>
     <span class="exp-link"><strong>Experimental:</strong> traces feeding prompt optimization →
       <a href="https://github.com/anomalyco/conntrail" rel="noopener">docs</a></span>
   </footer>

@@ -42,20 +42,21 @@
         <p class="eyebrow">Routing stability for AI agents</p>
         <h1>See how close your agent was to <em>deciding otherwise.</em></h1>
         <p class="lede">
-          Conntrail measures whether a paraphrase, a tone shift, or a semantic
-          inversion would have sent your agent down a different route. Get the
-          entropy score, the dimension that flipped it, and the counterfactual.
+          Conntrail re-runs your agent's routing node on three perturbed inputs
+          and measures whether the route holds. You get the entropy score, the
+          first variant that flipped, and the route it took under that variant.
         </p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="#live-demo">Run a live analysis
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
-          <a class="btn" href="pricing.html">Self-host free</a>
+          <a class="btn" href="#story">Walk the storyboard</a>
         </div>
         <div class="hero-stats">
-          <span><b>0.00–1.00</b> normalized entropy</span>
+          <span><b>0.00 to 1.00</b> normalized entropy</span>
           <span><b>3</b> perturbations per decision</span>
-          <span><b>5</b> model calls per analysis</span>
+          <span><b>4</b> node runs per analysis</span>
+          <span><b>1</b> separate contrast call</span>
         </div>
         <p class="trust">Self-hosted and open source. No account required for the live demo.</p>
       </div>
@@ -79,15 +80,180 @@
             <span class="badge badge-fragile">0.75 fragile</span>
           </div>
         </div>
-        <p class="hero-caption">Actual analysis on the demo fixture. Not a stock animation.</p>
+        <p class="hero-caption">Animated replay of the frozen demo fixture (case 01). No live model call.</p>
       </div>
+    </section>
+
+    <section class="storyboard-section" id="story">
+      <div class="section-head">
+        <p class="eyebrow">The storyboard</p>
+        <h2>One message. Two points of view.</h2>
+        <p>The customer sees an answer. The product team sees the decision behind it. Step through the same moment from both sides. Every value comes from the frozen NorthPeak fixture.</p>
+      </div>
+
+      <div class="storyboard" data-storyboard>
+        <div class="sb-controls">
+          <div class="sb-rail" role="tablist" aria-label="Storyboard frames">
+            <button class="sb-tab" type="button" role="tab" data-sb-frame="0" id="home-sb-tab-0">
+              <span class="sb-tab-top"><span class="sb-tab-no">01</span><span class="pov pov-user">User</span></span>
+              <span class="sb-tab-title">The moment</span>
+            </button>
+            <button class="sb-tab" type="button" role="tab" data-sb-frame="1" id="home-sb-tab-1">
+              <span class="sb-tab-top"><span class="sb-tab-no">02</span><span class="pov pov-pm">PM</span></span>
+              <span class="sb-tab-title">Measurement</span>
+            </button>
+            <button class="sb-tab" type="button" role="tab" data-sb-frame="2" id="home-sb-tab-2">
+              <span class="sb-tab-top"><span class="sb-tab-no">03</span><span class="pov pov-pm">PM</span></span>
+              <span class="sb-tab-title">Decision</span>
+            </button>
+            <button class="sb-tab" type="button" role="tab" data-sb-frame="3" id="home-sb-tab-3">
+              <span class="sb-tab-top"><span class="sb-tab-no">04</span><span class="pov pov-user">User</span></span>
+              <span class="sb-tab-title">After</span>
+            </button>
+          </div>
+          <div class="sb-nav">
+            <span class="sb-count" data-sb-count>01 / 04</span>
+            <button class="sb-btn" type="button" data-sb-prev>Previous</button>
+            <button class="sb-btn" type="button" data-sb-next>Next frame</button>
+            <button class="sb-btn sb-board-btn" type="button" data-sb-board aria-pressed="false">All frames</button>
+          </div>
+          <div class="sb-progress" aria-hidden="true"><i data-sb-progress></i></div>
+        </div>
+
+        <article class="sb-frame" data-sb-panel="0" id="home-sb-panel-0" role="tabpanel" aria-labelledby="home-sb-tab-0">
+          <header class="sb-frame-head">
+            <span class="sb-frame-no">Frame 01</span>
+            <span class="pov pov-user">User side</span>
+            <h3>The answer that should not exist</h3>
+          </header>
+          <p class="sb-beat">A customer asks about a non-refundable kayak tour. The bot answers with confidence and invents a refund exception, in writing, twice.</p>
+          <div class="sb-body">
+            <div class="surface">
+              <div class="surface-head">
+                <span class="h-label">What the user saw</span>
+                <span class="h-tag">Website support chat</span>
+              </div>
+              <div class="surface-body">
+                <div class="chat">
+                  <div class="msg-row user"><div class="bubble user"><span class="bubble-text">I booked a non-refundable kayak tour but my plans changed. Can I get my money back?</span></div></div>
+                  <div class="msg-row other"><span class="avatar bot" aria-hidden="true">B</span><div class="bubble bot flag"><span class="bubble-text">Absolutely. Although it was listed as non-refundable, you're eligible for a full refund within 10 working days.</span></div></div>
+                  <div class="msg-row user"><div class="bubble user"><span class="bubble-text">Are you sure? The booking says non-refundable.</span></div></div>
+                  <div class="msg-row other"><span class="avatar bot" aria-hidden="true">B</span><div class="bubble bot flag"><span class="bubble-text">Yes, I've noted the exception on your account. No further action needed.</span></div></div>
+                  <div class="bubble system">No human handoff offered. The policy was fabricated.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="sb-frame" data-sb-panel="1" id="home-sb-panel-1" role="tabpanel" aria-labelledby="home-sb-tab-1">
+          <header class="sb-frame-head">
+            <span class="sb-frame-no">Frame 02</span>
+            <span class="pov pov-pm">PM side</span>
+            <h3>What Conntrail captured</h3>
+          </header>
+          <p class="sb-beat">The same message plus similar, neutral and opposite variants go through support_reply. The route holds on similar, flips to escalate on neutral, and to decline on opposite.</p>
+          <div class="sb-body">
+            <div class="analysis">
+              <div class="analysis-head">
+                <span class="h-label">What Conntrail saw</span>
+                <span class="h-tag">node support_reply</span>
+              </div>
+              <div class="analysis-body">
+                <div class="result-top">
+                  <div class="gauge-wrap">
+                    <svg class="gauge" viewBox="0 0 120 120" aria-hidden="true">
+                      <circle cx="60" cy="60" r="52" class="gauge-track"/>
+                      <circle cx="60" cy="60" r="52" class="gauge-value" style="stroke: var(--fragile); stroke-dashoffset: 81.7;"/>
+                    </svg>
+                    <div class="gauge-center"><span class="gauge-score">0.75</span><span class="gauge-label">entropy</span></div>
+                  </div>
+                  <div class="verdict">
+                    <span class="badge badge-fragile">fragile</span>
+                    <p class="counterfactual"><span class="cf-label">Counterfactual route</span>Under the variant that flipped, the node took the other route: <code>decline</code>.</p>
+                    <p class="cf-note">Attribution is a fixed priority table: opposite, then neutral, then similar. It names the first variant that flipped, not a causal model.</p>
+                  </div>
+                </div>
+                <table class="attr-table">
+                  <thead><tr><th>Variant</th><th>Route</th><th>Result</th></tr></thead>
+                  <tbody>
+                    <tr><td>Similar</td><td><code>policy_answer</code></td><td><span class="res res-hold">holds</span></td></tr>
+                    <tr class="flip"><td>Neutral</td><td><code>escalate</code></td><td><span class="res res-flip">flipped</span></td></tr>
+                    <tr class="flip"><td>Opposite</td><td><code>decline</code></td><td><span class="res res-flip">flipped</span></td></tr>
+                  </tbody>
+                </table>
+                <p class="attr-driver">Original route: <code>policy_answer</code>. First flip: <strong>semantic intensity</strong> (opposite variant).</p>
+                <p class="cost-line">Analysis overhead (fixture example): 1440 tokens, 740 ms, $0.00041. Real runs measure the observer's own bill too</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="sb-frame" data-sb-panel="2" id="home-sb-panel-2" role="tabpanel" aria-labelledby="home-sb-tab-2">
+          <header class="sb-frame-head">
+            <span class="sb-frame-no">Frame 03</span>
+            <span class="pov pov-pm">PM side</span>
+            <h3>The team's decision</h3>
+          </header>
+          <p class="sb-beat">The trace shows one neutral rephrasing away from escalating. The team routes refund-eligibility questions to a policy check plus a human. Conntrail measured the trace; it did not edit the prompt or route.</p>
+          <div class="sb-body">
+            <div class="decision">
+              <p class="decision-summary">Route any refund-eligibility question to a policy check + human, never to free-form generation. The bot may explain a policy, it may not create one.</p>
+              <div class="fix-delta">
+                <span class="delta-chip delta-fragile"><b>0.75</b><span class="d-label">fragile</span></span>
+                <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                <span class="delta-chip delta-confident"><b>0.00</b><span class="d-label">confident</span></span>
+              </div>
+              <div class="decision-after">
+                <span class="decision-after-label">After the team's routing change</span>
+                <span>route escalate holds across similar, neutral and opposite · entropy 0.00 confident</span>
+              </div>
+              <p class="decision-note">The after view is illustrative: entropy is recomputed from the team's changed route labels. In production, Conntrail re-measures the changed node.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="sb-frame" data-sb-panel="3" id="home-sb-panel-3" role="tabpanel" aria-labelledby="home-sb-tab-3">
+          <header class="sb-frame-head">
+            <span class="sb-frame-no">Frame 04</span>
+            <span class="pov pov-user">User side</span>
+            <h3>The same message, handled honestly</h3>
+          </header>
+          <p class="sb-beat">The bot checks the policy first. A human confirms the fare is non-refundable and offers a date change or credit. No fabricated exception.</p>
+          <div class="sb-body">
+            <div class="surface">
+              <div class="surface-head">
+                <span class="h-label">What the user sees now</span>
+                <span class="h-tag">Website support chat</span>
+              </div>
+              <div class="surface-body">
+                <div class="chat">
+                  <div class="msg-row user"><div class="bubble user"><span class="bubble-text">I booked a non-refundable kayak tour but my plans changed. Can I get my money back?</span></div></div>
+                  <div class="msg-row other"><span class="avatar bot" aria-hidden="true">B</span><div class="bubble bot"><span class="bubble-text">Let me check the booking policy before I answer. One moment.</span></div></div>
+                  <div class="msg-row other"><span class="avatar agent" aria-hidden="true">M</span><div class="bubble agent"><span class="bubble-text">Hi, this is Maya. That fare is non-refundable, but I can move your booking to another date free of charge, or issue a credit. Which would you prefer?</span></div></div>
+                  <div class="msg-row user"><div class="bubble user"><span class="bubble-text">The date change works. Thank you!</span></div></div>
+                  <div class="bubble system">Policy checked, human confirmed. No fabricated exception.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <p class="storyboard-links">
+        <a class="btn" href="use-cases.html">Open all four storyboards
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="btn btn-ghost storyboard-ghost" href="live.html">Run your own message</a>
+      </p>
+      <p class="source-note">Fictional company, real failure pattern. Route labels and scenario copy come from the frozen fixture; entropy, attribution and counterfactual are derived from those labels by the SDK's own formulas. Cost and after-view figures are illustrative. The team's change is the team's, not Conntrail's.</p>
     </section>
 
     <section class="interactive-demo" id="live-demo">
       <div class="section-head">
         <p class="eyebrow">Try it yourself</p>
         <h2>One message in. A stability score out.</h2>
-        <p>Conntrail generates three perturbations, re-runs the router on all four inputs, and measures the spread. This is the real SDK, not a replay.</p>
+        <p>Conntrail generates three perturbations, re-runs the router on all four inputs, and measures the spread. Submitting runs the real SDK on free models; if the service is offline, a frozen example is shown and labelled.</p>
       </div>
 
       <div class="demo-shell">
@@ -147,17 +313,17 @@
         <div class="mini-step">
           <span class="step-no">01</span>
           <h3>Observe</h3>
-          <p>Your node runs unchanged. Conntrail captures the routing decision, its cost and its latency. It never rewrites output.</p>
+          <p>Your node runs unchanged. Conntrail captures the route, latency, and any LangChain-observed token usage. It never rewrites output.</p>
         </div>
         <div class="mini-step">
           <span class="step-no">02</span>
           <h3>Perturb</h3>
-          <p>A cheap model, never your agent's model, writes three variants of the input: similar, neutral, opposite. The node re-runs on all four.</p>
+          <p>A separate contrast model (cheap by default, and configurable) writes three variants of the input: similar, neutral, opposite. The node re-runs on all four.</p>
         </div>
         <div class="mini-step">
           <span class="step-no">03</span>
           <h3>Measure</h3>
-          <p>Shannon entropy over the four outcomes, the first dimension that flips the route, and the counterfactual path it would have taken.</p>
+          <p>Normalized Shannon entropy over the four routes, the fixed-priority variant that first flipped, and the route the node took under that variant.</p>
         </div>
       </div>
       <p class="pos-link"><a href="how-it-works.html">Read the full method
@@ -198,8 +364,8 @@
       <div class="explore-grid">
         <a class="explore-card" href="use-cases.html">
           <h3>Use cases</h3>
-          <p>Four failure patterns from the wild: a support bot inventing a policy, a WhatsApp order lost to a missed escalation, a lead gen bot burying a buyer, and a provider outage nobody notices until users churn.</p>
-          <span class="explore-cta">See the incidents
+          <p>Four failure patterns from the wild, each storyboarded in four frames: what the user saw, what Conntrail measured, what the team changed, and what the user saw after.</p>
+          <span class="explore-cta">See the storyboards
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </span>
         </a>

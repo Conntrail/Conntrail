@@ -1,5 +1,5 @@
 /*
- * Live demo page — runs the real Conntrail analysis against free models.
+ * Live demo page: runs the real Conntrail analysis against free models.
  * Reuses the render helpers exposed by app.js (window.ConntrailUI).
  */
 (function () {
@@ -97,10 +97,10 @@
         meta.textContent = "Free trial · " + cfg.default_provider + " · " + cfg.default_model +
           " · " + cfg.daily_remaining + " analyses left today";
       } else {
-        meta.textContent = "Free trial not configured — bring your own free key.";
+        meta.textContent = "Free trial not configured: bring your own free key.";
       }
     })
-    .catch(function () { $("live-meta").textContent = "Demo service not reachable right now."; });
+    .catch(function () { $("live-meta").textContent = "Live service not reachable right now. Showing the frozen fixture example below."; });
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -115,7 +115,7 @@
 
     var submit = $("live-submit");
     submit.disabled = true;
-    setStatus("Analysing… this makes 5 free model calls and takes a few seconds.");
+    setStatus("Analysing… typically 5 free model calls (1 contrast + 4 router runs), a few seconds.");
 
     fetch(API + "/api/analyse", {
       method: "POST",
@@ -140,6 +140,13 @@
     var head = UI.el("div", "case-head");
     head.appendChild(UI.el("h3", null, p.demoLabel || "Live analysis"));
     head.appendChild(UI.el("p", "case-incident", "Input: \u201C" + p.original_input + "\u201D"));
+    if (p.provider === "precomputed") {
+      head.appendChild(UI.el(
+        "p",
+        "fixture-note",
+        "Frozen fixture example. Submit a message above to run the real SDK on free models."
+      ));
+    }
     view.appendChild(head);
 
     var grid = UI.el("div", "case-grid");
@@ -167,7 +174,7 @@
     var analysis = UI.el("div", "analysis");
     var aHead = UI.el("div", "analysis-head");
     aHead.appendChild(UI.el("span", null, "What Conntrail saw"));
-    aHead.appendChild(UI.el("span", null, p.cached ? "cached" : "fresh"));
+    aHead.appendChild(UI.el("span", null, p.provider === "precomputed" ? "frozen example" : p.cached ? "cached result" : "fresh run"));
     analysis.appendChild(aHead);
     var aBody = UI.el("div", "analysis-body");
 
@@ -176,8 +183,8 @@
     var verdict = UI.el("div", "verdict");
     verdict.appendChild(UI.el("span", "badge badge-" + p.stability, p.stability));
     verdict.appendChild(UI.el("p", "counterfactual", p.counterfactual_route
-      ? "Remove the driving dimension and the agent takes the other path: " + p.counterfactual_route + "."
-      : "No variant flips the route — the decision is stable across all three."));
+      ? "Under the variant that flipped, the node took the other route: " + p.counterfactual_route + "."
+      : "No variant flips the route. The decision holds across all three."));
     top.appendChild(verdict);
     aBody.appendChild(top);
 
@@ -190,7 +197,7 @@
     var overhead = p.analysis_overhead || {};
     var cost = overhead.cost_usd ? UI.fmtUsd(overhead.cost_usd) : "$0.00";
     var tokens = UI.fmtTokens(overhead.total_tokens) || "0 tokens";
-    var latency = overhead.latency_ms != null ? Math.round(overhead.latency_ms) + " ms" : "—";
+    var latency = overhead.latency_ms != null ? Math.round(overhead.latency_ms) + " ms" : "n/a";
     aBody.appendChild(UI.el("p", "cost-line",
       "This analysis cost " + cost + " (" + tokens + ", " + latency + "). The observer's bill is measured too."));
 

@@ -18,6 +18,21 @@ of this doc:
 
 **Remaining work is polish-only**, listed in §8. Do not re-do finished work.
 
+**Storyboard pass (Dec 2026):** the site now presents its argument as
+storyboards from two points of view (user side and PM side). The homepage has a
+four-frame storyboard for the NorthPeak refund case; `use-cases.html` renders
+each case as a four-frame storyboard with a frame rail, Previous/Next, keyboard
+support, and an All frames / Step through toggle; `how-it-works.html` is a
+four-frame method board with a "What Conntrail does not do" boundaries panel.
+`app.js` renders `[data-storyboard]` markup and generic `.sb-*` storyboard
+styles live in `style.css` §23. Decision frames make clear that the team made
+the change, and after views/cost blocks are labelled illustrative. The outage
+case no longer claims paging, status-page updates, or a 38s escalation;
+Conntrail classifies and fires `on_alert`, and the team's runbook acts.
+`fix-toggle` CSS remains but is no longer used by `app.js`; the old
+`#case-picker` / `#case-view` hooks and `data/demo.json` schema still apply
+(`story` is an additive per-case field). Dash rule covers `live.js` too.
+
 ## 1. Design rationale (the "why")
 
 Conntrail is a **measurement product**. It measures how stable an agent's

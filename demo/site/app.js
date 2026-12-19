@@ -1,10 +1,12 @@
 /*
  * Conntrail static demo.
  *
- * Loads precomputed use cases from data/demo.json and renders each incident's
- * simulated surface alongside Conntrail's detection. No LLM calls, no server,
- * no signup: every entropy / attribution / failure figure was measured when the
- * fixtures were frozen (offline mode derives them with the SDK's own formulas).
+ * Loads precomputed use cases from data/demo.json and renders each incident as
+ * a four-frame storyboard: user side, Conntrail's measurement, the team's
+ * decision, user side after. No LLM calls, no server, no signup: every entropy
+ * / attribution / failure figure is derived by the SDK's own formulas when the
+ * fixtures are frozen. After frames are illustrative route labels, labelled as
+ * such.
  */
 (function () {
   "use strict";
@@ -13,7 +15,7 @@
   var VARIANTS = ["similar", "neutral", "opposite"];
   var VARIANT_LABELS = { similar: "Similar", neutral: "Neutral", opposite: "Opposite" };
 
-  var state = { cases: [], index: 0, phase: "before" };
+  var state = { cases: [], index: 0 };
 
   function $(id) { return document.getElementById(id); }
 
@@ -79,7 +81,6 @@
 
   function selectCase(i) {
     state.index = i;
-    state.phase = "before";
     renderPicker();
     renderCase();
   }
@@ -358,10 +359,14 @@
     verdict.appendChild(el("span", "badge badge-" + a.stability, a.stability));
     if (a.counterfactual_route) {
       var cfText = el("span");
-      cfText.textContent = "Remove the driving dimension and the agent takes the other path: ";
+      cfText.textContent = "Under the variant that flipped, the node took the other route: ";
       cfText.appendChild(el("code", null, a.counterfactual_route));
       cfText.appendChild(document.createTextNode("."));
-      verdict.appendChild(counterfactual("Counterfactual", cfText));
+      verdict.appendChild(counterfactual("Counterfactual route", cfText));
+      verdict.appendChild(el(
+        "p", "cf-note",
+        "Attribution is a fixed priority table: opposite, then neutral, then similar. It names the first variant that flipped, not a causal model."
+      ));
     } else {
       verdict.appendChild(counterfactual(
         "Stable",
@@ -379,7 +384,7 @@
     body.appendChild(driver);
 
     if (phase === "before" && c.alerts) {
-      body.appendChild(panelHead("Failure signals", "alert", null));
+      body.appendChild(panelHead("Failure signals", "alert", "classified from SDK signals"));
       var ul = el("ul", "alerts");
       c.alerts.forEach(function (al) {
         var li = el("li");
@@ -461,39 +466,27 @@
     if (phase === "before" && cost.incident) {
       var wt = fmtTokens(cost.incident.wasted_tokens);
       var wc = fmtUsd(cost.incident.wasted_cost_usd);
-      if (wt) parts.push("incident waste: " + wt + (wc ? " / " + wc : ""));
+      if (wt) parts.push("scenario waste (illustrative): " + wt + (wc ? " / " + wc : ""));
     }
-    if (cost.analysis_overhead) {
+    // Error traces skip the contrast pipeline, so they have no analysis overhead.
+    if (c.detection.kind === "routing" && cost.analysis_overhead) {
       var ac = fmtUsd(cost.analysis_overhead.cost_usd);
       var at = fmtTokens(cost.analysis_overhead.total_tokens);
-      parts.push("this analysis cost " + (ac || at) + ". The observer's bill is measured too");
+      parts.push("analysis overhead (fixture example): " + (ac || at) + " · real runs measure the observer's own bill");
     }
     wrap.textContent = parts.join("  ·  ");
     return wrap;
   }
 
-  // ---- fix ----------------------------------------------------------------
+  // ---- storyboard ---------------------------------------------------------
+
+  function pad2(n) { return n < 10 ? "0" + n : String(n); }
 
   function deltaChip(value, label, cls) {
     var chip = el("span", "delta-chip delta-" + cls);
     chip.appendChild(el("b", null, value));
     if (label) chip.appendChild(el("span", "d-label", label));
     return chip;
-  }
-
-  function fixToggle() {
-    var toggle = el("div", "fix-toggle" + (state.phase === "after" ? " after" : ""));
-    toggle.setAttribute("role", "group");
-    toggle.setAttribute("aria-label", "Incident or after fix");
-    var beforeBtn = el("button", state.phase === "before" ? "active" : "", "Incident");
-    var afterBtn = el("button", state.phase === "after" ? "active" : "", "After fix");
-    beforeBtn.type = "button"; afterBtn.type = "button";
-    beforeBtn.setAttribute("aria-pressed", state.phase === "before" ? "true" : "false");
-    afterBtn.setAttribute("aria-pressed", state.phase === "after" ? "true" : "false");
-    beforeBtn.addEventListener("click", function () { state.phase = "before"; renderCase(); });
-    afterBtn.addEventListener("click", function () { state.phase = "after"; renderCase(); });
-    toggle.appendChild(beforeBtn); toggle.appendChild(afterBtn);
-    return toggle;
   }
 
   function fixDelta(c) {
@@ -512,10 +505,251 @@
     return delta;
   }
 
-  function renderFix(c) {
-    var wrap = el("div", "fix");
-    wrap.appendChild(el("p", "fix-summary", c.fix.summary));
+  function povChip(pov, short) {
+    var label = pov === "user" ? (short ? "User" : "User side") : (short ? "PM" : "PM side");
+    return el("span", "pov pov-" + pov, label);
+  }
+
+  function surfacePanel(surfaceData, label) {
+    var surface = el("div", "surface");
+    var sHead = el("div", "surface-head");
+    var sLabel = el("span", "h-label");
+    sLabel.appendChild(icon("user"));
+    sLabel.appendChild(el("span", null, label));
+    sHead.appendChild(sLabel);
+    sHead.appendChild(el("span", "h-tag", surfaceData.channel_label));
+    surface.appendChild(sHead);
+    var sBody = el("div", "surface-body");
+    sBody.appendChild(renderSurface(surfaceData));
+    surface.appendChild(sBody);
+    return surface;
+  }
+
+  function analysisPanel(c, phase) {
+    var analysis = el("div", "analysis");
+    var aHead = el("div", "analysis-head");
+    var aLabel = el("span", "h-label");
+    aLabel.appendChild(icon("radar"));
+    aLabel.appendChild(el("span", null, "What Conntrail saw"));
+    aHead.appendChild(aLabel);
+    aHead.appendChild(el("span", "h-tag", phase === "after" ? "after the change" : "at the incident"));
+    analysis.appendChild(aHead);
+    analysis.appendChild(renderAnalysis(c, phase));
+    return analysis;
+  }
+
+  function decisionPanel(c) {
+    var wrap = el("div", "decision");
+    wrap.appendChild(el("p", "decision-summary", c.fix.summary));
+    var delta = fixDelta(c);
+    if (delta) wrap.appendChild(delta);
+
+    if (c.detection.kind === "routing") {
+      var after = c.analysis.after;
+      var afterRow = el("div", "decision-after");
+      afterRow.appendChild(el("span", "decision-after-label", "After the team's routing change"));
+      afterRow.appendChild(el(
+        "span",
+        null,
+        "route " + after.route + " holds across similar, neutral and opposite · entropy "
+          + after.entropy_score.toFixed(2) + " " + after.stability
+      ));
+      wrap.appendChild(afterRow);
+      wrap.appendChild(el(
+        "p",
+        "decision-note",
+        "Conntrail measured the trace; it did not edit the prompt or route. The after view is illustrative: entropy is recomputed from the team's changed route labels."
+      ));
+    } else {
+      if (c.fix.after_note) {
+        wrap.appendChild(counterfactual("Team runbook", el("span", null, c.fix.after_note)));
+      }
+      wrap.appendChild(el(
+        "p",
+        "decision-note",
+        "Conntrail classified the traces and fired on_alert. Paging, failover and user messaging live in the team's runbook, not inside Conntrail."
+      ));
+    }
     return wrap;
+  }
+
+  function frameDefs(c) {
+    var story = c.story || {};
+    var afterSurface = c.surface_after || c.surface;
+    return [
+      {
+        pov: "user",
+        title: "The user's side",
+        short: "The moment",
+        beat: story.user_before || c.incident,
+        content: surfacePanel(c.surface, "What the user saw")
+      },
+      {
+        pov: "pm",
+        title: "What Conntrail captured",
+        short: "Measurement",
+        beat: story.pm_measure || c.tagline,
+        content: analysisPanel(c, "before")
+      },
+      {
+        pov: "pm",
+        title: "The team's decision",
+        short: "Decision",
+        beat: story.decision || c.fix.summary,
+        content: decisionPanel(c)
+      },
+      {
+        pov: "user",
+        title: "The user's side, after",
+        short: "After",
+        beat: story.user_after || c.tagline,
+        content: surfacePanel(afterSurface, c.surface_after ? "What the user sees now" : "What the user saw")
+      }
+    ];
+  }
+
+  function buildStoryboard(c) {
+    var defs = frameDefs(c);
+    var root = el("div", "storyboard");
+    root.setAttribute("data-storyboard", "");
+
+    var controls = el("div", "sb-controls");
+    var rail = el("div", "sb-rail");
+    rail.setAttribute("role", "tablist");
+    rail.setAttribute("aria-label", "Storyboard frames");
+    defs.forEach(function (f, i) {
+      var b = el("button", "sb-tab");
+      b.type = "button";
+      b.setAttribute("role", "tab");
+      b.setAttribute("data-sb-frame", String(i));
+      b.id = "sb-tab-" + i;
+      var top = el("span", "sb-tab-top");
+      top.appendChild(el("span", "sb-tab-no", pad2(i + 1)));
+      top.appendChild(povChip(f.pov, true));
+      b.appendChild(top);
+      b.appendChild(el("span", "sb-tab-title", f.short));
+      rail.appendChild(b);
+    });
+    controls.appendChild(rail);
+
+    var nav = el("div", "sb-nav");
+    var count = el("span", "sb-count");
+    count.setAttribute("data-sb-count", "");
+    nav.appendChild(count);
+
+    var prev = el("button", "sb-btn");
+    prev.type = "button";
+    prev.setAttribute("data-sb-prev", "");
+    prev.textContent = "Previous";
+    nav.appendChild(prev);
+
+    var next = el("button", "sb-btn");
+    next.type = "button";
+    next.setAttribute("data-sb-next", "");
+    next.textContent = "Next frame";
+    nav.appendChild(next);
+
+    var board = el("button", "sb-btn sb-board-btn");
+    board.type = "button";
+    board.setAttribute("data-sb-board", "");
+    board.setAttribute("aria-pressed", "false");
+    board.textContent = "All frames";
+    nav.appendChild(board);
+    controls.appendChild(nav);
+
+    var progress = el("div", "sb-progress");
+    progress.setAttribute("aria-hidden", "true");
+    var bar = el("i");
+    bar.setAttribute("data-sb-progress", "");
+    progress.appendChild(bar);
+    controls.appendChild(progress);
+    root.appendChild(controls);
+
+    defs.forEach(function (f, i) {
+      var art = el("article", "sb-frame");
+      art.setAttribute("data-sb-panel", String(i));
+      art.id = "sb-panel-" + i;
+      art.setAttribute("role", "tabpanel");
+      art.setAttribute("aria-labelledby", "sb-tab-" + i);
+      var head = el("header", "sb-frame-head");
+      head.appendChild(el("span", "sb-frame-no", "Frame " + pad2(i + 1)));
+      head.appendChild(povChip(f.pov, false));
+      head.appendChild(el("h4", null, f.title));
+      art.appendChild(head);
+      art.appendChild(el("p", "sb-beat", f.beat));
+      var body = el("div", "sb-body");
+      body.appendChild(f.content);
+      art.appendChild(body);
+      root.appendChild(art);
+    });
+
+    return root;
+  }
+
+  function enhanceStoryboard(root) {
+    if (!root || root.getAttribute("data-sb-ready") === "1") return;
+    var frames = Array.prototype.slice.call(root.querySelectorAll("[data-sb-panel]"));
+    var tabs = Array.prototype.slice.call(root.querySelectorAll("[data-sb-frame]"));
+    if (!frames.length) return;
+    root.setAttribute("data-sb-ready", "1");
+    root.classList.add("sb-enhanced");
+
+    var prev = root.querySelector("[data-sb-prev]");
+    var next = root.querySelector("[data-sb-next]");
+    var boardBtn = root.querySelector("[data-sb-board]");
+    var count = root.querySelector("[data-sb-count]");
+    var bar = root.querySelector("[data-sb-progress]");
+    var idx = 0;
+    var board = false;
+
+    function render() {
+      frames.forEach(function (f, i) { f.hidden = !board && i !== idx; });
+      tabs.forEach(function (t, i) {
+        var active = i === idx;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", active ? "true" : "false");
+        t.setAttribute("tabindex", active ? "0" : "-1");
+      });
+      if (count) count.textContent = pad2(idx + 1) + " / " + pad2(frames.length);
+      if (prev) prev.disabled = idx === 0;
+      if (next) next.disabled = idx === frames.length - 1;
+      if (boardBtn) {
+        boardBtn.textContent = board ? "Step through" : "All frames";
+        boardBtn.setAttribute("aria-pressed", board ? "true" : "false");
+        boardBtn.classList.toggle("active", board);
+      }
+      if (bar) bar.style.width = (board ? 100 : ((idx + 1) / frames.length) * 100) + "%";
+    }
+
+    function go(i, focusTab) {
+      idx = Math.max(0, Math.min(frames.length - 1, i));
+      if (board) board = false;
+      render();
+      if (focusTab && tabs[idx]) tabs[idx].focus();
+    }
+
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { go(i); });
+      t.addEventListener("keydown", function (e) {
+        var target = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") target = (i + 1) % tabs.length;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") target = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") target = 0;
+        else if (e.key === "End") target = tabs.length - 1;
+        if (target === null) return;
+        e.preventDefault();
+        go(target, true);
+      });
+    });
+    if (prev) prev.addEventListener("click", function () { go(idx - 1); });
+    if (next) next.addEventListener("click", function () { go(idx + 1); });
+    if (boardBtn) boardBtn.addEventListener("click", function () { board = !board; render(); });
+    render();
+  }
+
+  function initStoryboards() {
+    var boards = document.querySelectorAll("[data-storyboard]");
+    for (var i = 0; i < boards.length; i++) enhanceStoryboard(boards[i]);
   }
 
   function renderSources(c) {
@@ -556,42 +790,9 @@
     head.appendChild(el("p", "case-incident", c.incident));
     view.appendChild(head);
 
-    // controls sit above the surfaces so the transformation is one tap away
-    var toolbar = el("div", "case-toolbar");
-    toolbar.appendChild(fixToggle());
-    var delta = fixDelta(c);
-    if (delta) toolbar.appendChild(delta);
-    view.appendChild(toolbar);
-
-    var grid = el("div", "case-grid");
-
-    var surfaceData = state.phase === "after" && c.surface_after ? c.surface_after : c.surface;
-    var surface = el("div", "surface");
-    var sHead = el("div", "surface-head");
-    var sLabel = el("span", "h-label");
-    sLabel.appendChild(icon("user"));
-    sLabel.appendChild(el("span", null, state.phase === "after" ? "What the user sees now" : "What the user saw"));
-    sHead.appendChild(sLabel);
-    sHead.appendChild(el("span", "h-tag", surfaceData.channel_label));
-    surface.appendChild(sHead);
-    var sBody = el("div", "surface-body");
-    sBody.appendChild(renderSurface(surfaceData));
-    surface.appendChild(sBody);
-    grid.appendChild(surface);
-
-    var analysis = el("div", "analysis");
-    var aHead = el("div", "analysis-head");
-    var aLabel = el("span", "h-label");
-    aLabel.appendChild(icon("radar"));
-    aLabel.appendChild(el("span", null, "What Conntrail saw"));
-    aHead.appendChild(aLabel);
-    aHead.appendChild(el("span", "h-tag", state.phase === "after" ? "after fix" : "at incident"));
-    analysis.appendChild(aHead);
-    analysis.appendChild(renderAnalysis(c, state.phase));
-    grid.appendChild(analysis);
-
-    view.appendChild(grid);
-    view.appendChild(renderFix(c));
+    var board = buildStoryboard(c);
+    view.appendChild(board);
+    enhanceStoryboard(board);
 
     var sources = renderSources(c);
     if (sources) view.appendChild(sources);
@@ -705,6 +906,7 @@
   markActiveNav();
   initDemo();
   initContact();
+  initStoryboards();
 
   // Shared render helpers for the live demo page (live.js).
   window.ConntrailUI = {

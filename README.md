@@ -132,6 +132,10 @@ healthchecked.
 
 ## Demo (one command)
 
+The website at **https://conntrail.ibzie.dev** (`demo/site/`) is storyboard-first:
+four failure stories told frame by frame from the user's side and the PM's side,
+with a live analysis page and a frozen-fixture fallback.
+
 `demo.sh` brings up the collector + dashboard, traces a real external agent
 (the [Sequence-game tournament](examples/sequence/), used read-only), and
 runs the weak-seed GEPA comparison:
