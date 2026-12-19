@@ -1,127 +1,122 @@
 """
-Model resolution for the live demo.
+Provider registry and explicit-key model builders for the live demo.
 
-The server's own free-tier key is used for the capped trial; a visitor can
-bring their own free key instead. Only free providers are supported on purpose
-— the demo must never incur per-token cost at scale.
+The demo is bring-your-own-key only: every request supplies its own provider,
+model and API key. No key is read from the server environment and no server
+key is stored, cached or logged.
 """
 from __future__ import annotations
 
-import os
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
-# Free-tier defaults. Groq has the highest published daily request cap; the
-# OpenRouter entries are ":free" variants (the model host pays, and typically
-# uses the data). Keep these to models that are cheap, fast and non-reasoning.
-FREE_MODELS = {
-    "groq": "llama-3.3-70b-versatile",
-    "openrouter": "cohere/north-mini-code:free",
+_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+
+
+@dataclass(frozen=True)
+class ProviderSpec:
+    id: str
+    label: str
+    default_model: str
+    key_prefix: str
+    get_key_url: str
+
+
+PROVIDERS: dict[str, ProviderSpec] = {
+    "anthropic": ProviderSpec(
+        id="anthropic",
+        label="Claude",
+        default_model="claude-haiku-4-5-20251001",
+        key_prefix="sk-ant-",
+        get_key_url="https://console.anthropic.com/settings/keys",
+    ),
+    "openai": ProviderSpec(
+        id="openai",
+        label="OpenAI",
+        default_model="gpt-4o-mini",
+        key_prefix="sk-",
+        get_key_url="https://platform.openai.com/api-keys",
+    ),
+    "groq": ProviderSpec(
+        id="groq",
+        label="Groq",
+        default_model="llama-3.3-70b-versatile",
+        key_prefix="gsk_",
+        get_key_url="https://console.groq.com/keys",
+    ),
+    "openrouter": ProviderSpec(
+        id="openrouter",
+        label="OpenRouter",
+        default_model="deepseek/deepseek-v4.1-flash",
+        key_prefix="sk-or-",
+        get_key_url="https://openrouter.ai/settings/keys",
+    ),
+    "google": ProviderSpec(
+        id="google",
+        label="Google Gemini",
+        default_model="gemini-2.0-flash",
+        key_prefix="AIza",
+        get_key_url="https://aistudio.google.com/app/apikey",
+    ),
 }
 
-# Fallbacks tried in order when a free model is rate-limited (429) or returns
-# an unusable response. All are OpenRouter ":free" variants.
-FREE_FALLBACKS = {
-    "groq": ["llama-3.1-8b-instant"],
-    "openrouter": [
-        "poolside/laguna-s-2.1:free",
-        "dots-studio/dots-3-note-preview:free",
-        "google/gemma-4-31b-it:free",
-    ],
-}
 
-# Preference order for the server's own trial key.
-_SERVER_ORDER = ("groq", "openrouter")
-
-_KEY_ENV = {"groq": "GROQ_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+def provider_configs() -> list[dict[str, str]]:
+    """Serializable provider metadata for GET /api/config."""
+    return [asdict(spec) for spec in PROVIDERS.values()]
 
 
-class NoProviderKey(RuntimeError):
-    """No usable free-tier key is configured on the server."""
+def build_chat_model(provider: str, model: str, api_key: str, *, max_tokens: int = 1500):
+    """Build a LangChain chat model with an explicit API key.
 
-
-@dataclass
-class ModelConfig:
-    provider: str
-    model: str
-    api_key: str
-
-
-def infer_provider_from_key(api_key: str) -> str | None:
-    """Best-effort provider inference from a key's prefix."""
-    if api_key.startswith("sk-or-"):
-        return "openrouter"
-    if api_key.startswith("gsk_"):
-        return "groq"
-    return None
-
-
-def server_config() -> ModelConfig | None:
-    """The server's own free-tier config, or None if no key is set."""
-    for provider in _SERVER_ORDER:
-        key = os.getenv(_KEY_ENV[provider])
-        if key:
-            model = os.getenv(f"DEMO_MODEL_{provider.upper()}", FREE_MODELS[provider])
-            return ModelConfig(provider=provider, model=model, api_key=key)
-    return None
-
-
-def resolve_config(provider: str | None = None, api_key: str | None = None) -> ModelConfig:
-    """Resolve the model config for a request.
-
-    A supplied ``api_key`` (bring-your-own-key) wins; otherwise the server's
-    free-tier key is used. Raises NoProviderKey when neither is available.
+    The key is passed directly to the provider client; this function never
+    reads provider keys from environment variables.
     """
-    if api_key:
-        resolved = provider or infer_provider_from_key(api_key) or os.getenv("DEMO_PROVIDER") or "groq"
-        if resolved not in FREE_MODELS:
-            raise NoProviderKey(f"unsupported provider: {resolved}")
-        model = os.getenv(f"DEMO_MODEL_{resolved.upper()}", FREE_MODELS[resolved])
-        return ModelConfig(provider=resolved, model=model, api_key=api_key)
+    if provider == "anthropic":
+        from langchain_anthropic import ChatAnthropic
 
-    cfg = server_config()
-    if cfg is None:
-        raise NoProviderKey(
-            "No free-tier key configured. Set GROQ_API_KEY or OPENROUTER_API_KEY on the server."
-        )
-    return cfg
-
-
-def candidate_configs(
-    provider: str | None = None, api_key: str | None = None
-) -> list[ModelConfig]:
-    """Primary config first, then free fallbacks (used on 429 / unusable output)."""
-    primary = resolve_config(provider, api_key)
-    ordered = [primary.model, *FREE_FALLBACKS.get(primary.provider, [])]
-    seen: set[str] = set()
-    configs: list[ModelConfig] = []
-    for model in ordered:
-        if model in seen:
-            continue
-        seen.add(model)
-        configs.append(ModelConfig(provider=primary.provider, model=model, api_key=primary.api_key))
-    return configs
-
-
-def build_chat_model(cfg: ModelConfig, *, max_tokens: int = 1500):
-    """Construct a LangChain chat model for the resolved provider."""
-    if cfg.provider == "groq":
-        from langchain_groq import ChatGroq
-
-        return ChatGroq(
-            model=cfg.model,
-            api_key=cfg.api_key,
+        return ChatAnthropic(
+            model=model,
+            api_key=api_key,
             temperature=0.0,
             max_tokens=max_tokens,
         )
-    if cfg.provider == "openrouter":
+    if provider == "openai":
         from langchain_openai import ChatOpenAI
 
         return ChatOpenAI(
-            model=cfg.model,
-            api_key=cfg.api_key,
-            base_url="https://openrouter.ai/api/v1",
+            model=model,
+            api_key=api_key,
             temperature=0.0,
             max_tokens=max_tokens,
             stream_usage=True,
         )
-    raise NoProviderKey(f"unsupported provider: {cfg.provider}")
+    if provider == "groq":
+        from langchain_groq import ChatGroq
+
+        return ChatGroq(
+            model=model,
+            api_key=api_key,
+            temperature=0.0,
+            max_tokens=max_tokens,
+        )
+    if provider == "openrouter":
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(
+            model=model,
+            api_key=api_key,
+            base_url=_OPENROUTER_BASE_URL,
+            temperature=0.0,
+            max_tokens=max_tokens,
+            stream_usage=True,
+        )
+    if provider == "google":
+        from langchain_google_genai import ChatGoogleGenerativeAI
+
+        return ChatGoogleGenerativeAI(
+            model=model,
+            google_api_key=api_key,
+            temperature=0.0,
+            max_output_tokens=max_tokens,
+        )
+    raise ValueError(f"Unknown provider: {provider!r}")
