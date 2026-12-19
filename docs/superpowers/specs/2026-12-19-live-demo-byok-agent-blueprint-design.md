@@ -58,6 +58,7 @@ router, without the project paying for model calls.
   model calls).
 - No key storage: never in localStorage/sessionStorage/cookies, never logged, no
   server env fallback. Key lives in memory for the request only.
+- No contact CTA on the live demo for now.
 - Never show a frozen fixture as if it were a live run. The page starts with an
   empty output state; an explicit "Show a frozen example" button may load a
   labelled frozen example without a key.
@@ -134,7 +135,6 @@ router, without the project paying for model calls.
   - **Message + result** panel: message textarea, sample chips, Run button,
     status line; output pane starts empty with instructions and a "Show a
     frozen example" button; a submitted run replaces it.
-  - Contact CTA block linking to `contact.html` and `hello@ibzie.dev`.
 - `live.js`:
   - Load `data/agents.json`; render presets; switching preset loads its
     blueprint; editing fields updates the diagram and enables Run.
@@ -148,7 +148,7 @@ router, without the project paying for model calls.
     existing renderer and labels it "Frozen fixture example".
   - Key is only read from the input field for the request; never saved.
 - `style.css`: add §24 for builder panels, preset cards, route rows, diagram,
-  empty state, provider link, contact CTA; responsive <=900 / <=560.
+  empty state, provider link; responsive <=900 / <=560.
 - `_headers`: allow the demo service origin in `connect-src` (currently
   `connect-src 'self'` would block the live API on Cloudflare Pages):
   `connect-src 'self' https://conntrail-demo.onrender.com`.
