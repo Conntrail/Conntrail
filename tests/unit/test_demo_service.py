@@ -278,6 +278,34 @@ def test_analyse_maps_provider_errors(monkeypatch):
     assert "sk-test-secret-123" not in response.text
 
 
+def test_analyse_maps_wrapped_provider_error(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from fastapi.testclient import TestClient
+
+    from conntrail.contrast import ContrastGenerationError
+    from demo.service import app as app_module
+
+    class AuthenticationError(Exception):
+        pass
+
+    wrapped = None
+    try:
+        try:
+            raise AuthenticationError("bad key")
+        except AuthenticationError as inner:
+            raise ContrastGenerationError("LLM call failed") from inner
+    except ContrastGenerationError as exc:
+        wrapped = exc
+
+    monkeypatch.setattr(app_module, "run_analysis", AsyncMock(side_effect=wrapped))
+    client = TestClient(app_module.app)
+    response = client.post("/api/analyse", json=_analyse_payload())
+    assert response.status_code == 400
+    assert "key" in response.json()["error"].lower()
+    assert "sk-test-secret-123" not in response.text
+
+
 def test_config_lists_providers_and_byok():
     from fastapi.testclient import TestClient
 

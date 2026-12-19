@@ -81,11 +81,21 @@ async def _verify_turnstile(token: str | None, ip: str) -> bool:
 
 
 def _provider_error(exc: Exception) -> tuple[int, str]:
-    name = type(exc).__name__.lower()
-    if "authentication" in name or "permission" in name:
-        return 400, "The provider rejected that API key. Check the key and try again."
-    if "ratelimit" in name or "rate_limit" in name:
-        return 429, "The provider rate-limited this key. Wait a moment and try again."
+    current: BaseException | None = exc
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        name = type(current).__name__.lower()
+        status = getattr(current, "status_code", None)
+        if "authentication" in name or "permission" in name or status in (401, 403):
+            return 400, "The provider rejected that API key. Check the key and try again."
+        if "ratelimit" in name or "rate_limit" in name or status == 429:
+            return 429, "The provider rate-limited this key. Wait a moment and try again."
+        current = (
+            getattr(current, "__cause__", None)
+            or getattr(current, "__context__", None)
+            or getattr(current, "original_error", None)
+        )
     return (
         502,
         f"Analysis failed ({type(exc).__name__}). Check your key, model, and provider "
