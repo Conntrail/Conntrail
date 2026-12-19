@@ -113,14 +113,16 @@
             <h2>Name the first flip, then the route it took</h2>
           </header>
           <p class="sb-beat">Attribution checks variants in a fixed order: opposite first, then neutral, then similar. The first variant whose route differs names the dimension. The counterfactual route is the route the node actually produced under that variant. This is a fixed priority table, not a causal model.</p>
-          <table class="attr-table method-attr">
-            <thead><tr><th>Priority</th><th>Variant</th><th>Dimension</th><th>Route</th></tr></thead>
-            <tbody>
-              <tr class="flip"><td>1</td><td>Opposite</td><td>semantic intensity</td><td><code>decline</code></td></tr>
-              <tr><td>2</td><td>Neutral</td><td>urgency/sentiment</td><td><code>escalate</code></td></tr>
-              <tr><td>3</td><td>Similar</td><td>surface form</td><td><code>policy_answer</code></td></tr>
-            </tbody>
-          </table>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Attribution priority order">
+            <table class="attr-table method-attr">
+              <thead><tr><th>Priority</th><th>Variant</th><th>Dimension</th><th>Route</th></tr></thead>
+              <tbody>
+                <tr class="flip"><td>1</td><td>Opposite</td><td>semantic intensity</td><td><code>decline</code></td></tr>
+                <tr><td>2</td><td>Neutral</td><td>urgency/sentiment</td><td><code>escalate</code></td></tr>
+                <tr><td>3</td><td>Similar</td><td>surface form</td><td><code>policy_answer</code></td></tr>
+              </tbody>
+            </table>
+          </div>
           <p class="attr-driver">First flip: <strong>semantic intensity</strong>. Counterfactual route: <code>decline</code>.</p>
         </article>
       </div>
@@ -221,7 +223,7 @@
       <div class="footer-col">
         <h2>Status</h2>
         <p class="exp-link"><strong>Experimental:</strong> traces feeding prompt optimization.
-          <a href="https://github.com/anomalyco/conntrail" rel="noopener">Read the docs</a></p>
+          <a href="https://github.com/Conntrail/Conntrail" rel="noopener">Read the docs</a></p>
       </div>
     </div>
     <p class="footer-fine">Conntrail · Self-hosted, open source · Managed enterprise in progress</p>

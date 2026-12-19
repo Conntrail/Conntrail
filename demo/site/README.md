@@ -18,7 +18,7 @@ material — it is intentionally kept out of the SDK packages in `src/`.
 
 ```
 demo/site/
-  index.html            hero, four-frame homepage storyboard, live demo, method, links
+  index.html            hero, four-frame homepage storyboard, live demo teaser, method, links
   use-cases.html        four stories, each a four-frame storyboard with a step/board toggle
   live.html             configure an agent + bring your own key, run one message
   how-it-works.html     four-frame method board, failure classifier, boundaries, labels
@@ -100,8 +100,8 @@ succeed locally):
 python demo/site/dev_server.py            # http://localhost:8090
 ```
 
-To preview the **live demo** page, also run the demo service (needs a free key
-in `.env`):
+To preview the **live demo** page, also run the demo service (visitors bring
+their own provider key):
 
 ```bash
 uvicorn demo.service.app:app --port 8000    # from the repo root
@@ -163,7 +163,8 @@ python -m http.server 8080 --directory demo/site
 ## Constraints (do not drift)
 
 - Precomputed fixtures only; no live calls in the use-case pages. The live
-  page labels the frozen fixture fallback when the demo service is unreachable.
+  page starts with an empty result pane; the frozen example loads only via
+  **Show a frozen example** and is labelled as a frozen fixture.
 - The live demo is bring-your-own-key only: no server key, free trial, cache
   or daily cap. Keys are never stored or logged. Paid providers may charge the
   visitor's key for the 5 model calls per analysis; the page states this.

@@ -47,7 +47,7 @@
           first variant that flipped, and the route it took under that variant.
         </p>
         <div class="hero-cta">
-          <a class="btn btn-primary" href="#live-demo">Run a live analysis
+          <a class="btn btn-primary" href="live.html">Run a live analysis
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
           <a class="btn" href="#story">Walk the storyboard</a>
@@ -253,54 +253,31 @@
       <div class="section-head">
         <p class="eyebrow">Try it yourself</p>
         <h2>One message in. A stability score out.</h2>
-        <p>Conntrail generates three perturbations, re-runs the router on all four inputs, and measures the spread. Submitting runs the real SDK on free models; if the service is offline, a frozen example is shown and labelled.</p>
+        <p>Conntrail generates three perturbations, re-runs your routing agent on all four inputs, and measures the spread. The live demo runs the real SDK once on your own provider key, with 1 contrast call and 4 node runs. Your key is sent only with that request and is never stored or logged.</p>
       </div>
 
-      <div class="demo-shell">
-        <div class="demo-input-pane">
-          <div class="demo-pane-head"><span>01 · Input</span><span class="demo-live-tag">Live · free models</span></div>
-          <form id="live-form" class="live-form" novalidate>
-            <label for="live-message">Customer-support message</label>
-            <textarea id="live-message" name="message" rows="4" maxlength="600"
-              placeholder="e.g. This is the third time I've asked. I want my money back now, or I'm calling my lawyer."></textarea>
-
-            <div class="live-examples" id="live-examples">
-              <span class="live-examples-label">Try an example:</span>
-            </div>
-
-            <details class="live-byok">
-              <summary>Bring your own free key (optional)</summary>
-              <p class="subtitle">Used for this request only, never stored.</p>
-              <div class="field-row">
-                <label>Provider
-                  <select id="live-provider" name="provider">
-                    <option value="">auto-detect</option>
-                    <option value="openrouter">OpenRouter</option>
-                    <option value="groq">Groq</option>
-                  </select>
-                </label>
-                <label>API key
-                  <input id="live-key" name="api_key" type="password" autocomplete="off" placeholder="sk-or-… or gsk_…">
-                </label>
-              </div>
-            </details>
-
-            <div id="live-turnstile"></div>
-
-            <div class="live-actions">
-              <button class="btn btn-primary" type="submit" id="live-submit">Analyse stability</button>
-              <span class="live-status" id="live-status" role="status"></span>
-            </div>
-          </form>
-          <div class="live-meta" id="live-meta"></div>
-          <p class="demo-note">Free models may train on input. Do not paste sensitive data.</p>
+      <div class="mini-steps">
+        <div class="mini-step">
+          <span class="step-no">01</span>
+          <h3>Pick or build an agent</h3>
+          <p>Use a preset blueprint or set the name, role, routes and instructions yourself.</p>
         </div>
-
-        <div class="demo-output-pane">
-          <div class="demo-pane-head"><span>02 · Measurement</span><span class="demo-output-tag">Entropy + attribution + counterfactual</span></div>
-          <article class="case" id="live-result" hidden aria-live="polite"></article>
+        <div class="mini-step">
+          <span class="step-no">02</span>
+          <h3>Bring your own key</h3>
+          <p>Choose Claude, OpenAI, Groq, OpenRouter or Google Gemini. Each provider row links to its key console.</p>
+        </div>
+        <div class="mini-step">
+          <span class="step-no">03</span>
+          <h3>Run one message</h3>
+          <p>See entropy, attribution, the counterfactual route and an estimated cost. A frozen example loads only when you ask for it.</p>
         </div>
       </div>
+      <p class="hero-cta">
+        <a class="btn btn-primary" href="live.html">Open the live demo
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </p>
     </section>
 
     <section class="band">
@@ -401,7 +378,7 @@
           leaves your systems. Managed enterprise with SSO and EU residency is in progress.
         </p>
         <div class="hero-cta">
-          <a class="btn btn-primary" href="https://github.com/anomalyco/conntrail" rel="noopener">Start with the open source repo
+          <a class="btn btn-primary" href="https://github.com/Conntrail/Conntrail" rel="noopener">Start with the open source repo
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
           <a class="btn btn-ghost" href="contact.html">Join the early access list</a>
@@ -441,7 +418,7 @@
       <div class="footer-col">
         <h2>Status</h2>
         <p class="exp-link"><strong>Experimental:</strong> traces feeding prompt optimization.
-          <a href="https://github.com/anomalyco/conntrail" rel="noopener">Read the docs</a></p>
+          <a href="https://github.com/Conntrail/Conntrail" rel="noopener">Read the docs</a></p>
       </div>
     </div>
     <p class="footer-fine">Conntrail · Self-hosted, open source · Managed enterprise in progress</p>
@@ -449,6 +426,5 @@
 
   <script src="config.js"></script>
   <script src="app.js"></script>
-  <script src="live.js"></script>
 </body>
 </html>
