@@ -94,3 +94,83 @@ def test_provider_configs_returns_serializable_provider_rows():
     assert {r["id"] for r in rows} == {"anthropic", "openai", "groq", "openrouter", "google"}
     for row in rows:
         assert set(row) == {"id", "label", "default_model", "key_prefix", "get_key_url"}
+
+
+def _billing_blueprint():
+    from demo.service.router import AgentBlueprint, RouteDef
+
+    return AgentBlueprint(
+        name="Ticket dispatcher",
+        role="a support ticket dispatcher",
+        routes=[
+            RouteDef(id="billing", description="payment or invoice questions"),
+            RouteDef(id="technical", description="bugs or API errors"),
+        ],
+        instructions="Read the message and route it to the right queue.",
+    )
+
+
+def test_build_system_prompt_renders_role_routes_and_reply_rule():
+    from demo.service.router import build_system_prompt
+
+    prompt = build_system_prompt(_billing_blueprint())
+
+    assert "a support ticket dispatcher" in prompt
+    assert "Read the message and route it to the right queue." in prompt
+    assert "- billing: payment or invoice questions" in prompt
+    assert "- technical: bugs or API errors" in prompt
+    assert "Reply with ONLY the route id, in lowercase, and nothing else." in prompt
+    assert "Valid routes: billing, technical." in prompt
+
+
+def test_blueprint_rejects_duplicate_routes_and_bad_count():
+    from pydantic import ValidationError
+
+    from demo.service.router import AgentBlueprint, RouteDef
+
+    def make(routes):
+        return AgentBlueprint(
+            name="Agent",
+            instructions="Route carefully please.",
+            routes=routes,
+        )
+
+    with pytest.raises(ValidationError):
+        make([RouteDef(id="billing"), RouteDef(id="billing")])
+    with pytest.raises(ValidationError):
+        make([RouteDef(id="billing")])
+    with pytest.raises(ValidationError):
+        make([RouteDef(id=f"route_{i}") for i in range(7)])
+    with pytest.raises(ValidationError):
+        make([RouteDef(id="billing"), RouteDef(id="Refund Now")])
+
+
+def test_parse_route_matches_custom_route_and_unknown_fallback():
+    from demo.service.router import parse_route
+
+    assert parse_route("I think billing.", ["billing", "technical"]) == "billing"
+    assert parse_route("not sure", ["billing", "technical"]) == "unknown"
+
+
+def test_make_router_node_uses_blueprint_prompt_and_custom_route():
+    import asyncio
+    from types import SimpleNamespace
+
+    from demo.service.router import make_router_node
+
+    captured = {}
+
+    class FakeLLM:
+        async def ainvoke(self, messages):
+            captured["messages"] = messages
+            return SimpleNamespace(content="technical")
+
+    node = make_router_node(FakeLLM(), _billing_blueprint())
+    result = asyncio.run(node({"message": "the API returns 500"}))
+
+    assert result["route"] == "technical"
+    assert result["message"] == "the API returns 500"
+    system_msg, human_msg = captured["messages"]
+    assert "Read the message and route it to the right queue." in system_msg.content
+    assert "- technical: bugs or API errors" in system_msg.content
+    assert human_msg.content == "the API returns 500"
