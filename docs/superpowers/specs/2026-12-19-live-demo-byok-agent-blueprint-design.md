@@ -17,8 +17,7 @@ router, without the project paying for model calls.
    the visitor picks a preset or edits their own (name, role, route definitions,
    instructions, model, sample messages), previews the node -> routes diagram,
    and runs the real analysis on one message.
-3. Add a small contact CTA ("Want this wired into your own agent? Get in
-   touch") linking to `contact.html` / `hello@ibzie.dev`.
+3. Keep the page focused on the demo itself for now; no contact prompt.
 
 ## Approaches considered
 
@@ -51,7 +50,6 @@ router, without the project paying for model calls.
 - The output pane shows the agent name and routes alongside the existing
   entropy gauge, variant table, attribution, counterfactual and analysis
   overhead.
-- A small contact CTA appears below the demo.
 
 ## Non-goals / anti-goals
 
