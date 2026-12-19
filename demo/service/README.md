@@ -93,6 +93,7 @@ Environment variables:
 | Variable | Purpose |
 |---|---|
 | `ALLOWED_ORIGINS` | comma-separated CORS origins |
+| `DEMO_ANALYSIS_TIMEOUT_S` | max seconds per analysis before a clear 504 response (default 60) |
 | `TURNSTILE_SECRET` / `TURNSTILE_SITE_KEY` | optional bot check |
 
 No server provider key is configured or required. Set the deployed URL in

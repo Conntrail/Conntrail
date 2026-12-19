@@ -11,11 +11,13 @@ provider, model and API key for that request. Keys are never stored or logged.
 """
 from __future__ import annotations
 
+import asyncio
 import os
 from typing import Any, Literal
 
 import httpx
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, SecretStr, field_validator
@@ -25,6 +27,7 @@ from demo.service.router import AgentBlueprint
 from demo.service.runner import run_analysis
 
 MAX_MESSAGE_CHARS = 600
+ANALYSIS_TIMEOUT_S = float(os.getenv("DEMO_ANALYSIS_TIMEOUT_S", "60"))
 
 ProviderId = Literal["anthropic", "openai", "groq", "openrouter", "google"]
 
@@ -103,6 +106,29 @@ def _provider_error(exc: Exception) -> tuple[int, str]:
     )
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    """Return validation errors without echoing submitted values (API keys)."""
+    errors = []
+    for err in exc.errors():
+        loc = ".".join(str(part) for part in err.get("loc", ()) if part != "body")
+        errors.append(
+            {
+                "loc": loc,
+                "msg": str(err.get("msg", "Invalid value")),
+                "type": str(err.get("type", "value_error")),
+            }
+        )
+    first = errors[0] if errors else {"loc": "", "msg": "Invalid request"}
+    msg = first["msg"]
+    if msg.startswith("Value error, "):
+        msg = msg[len("Value error, ") :]
+    message = f"{first['loc']}: {msg}" if first["loc"] else msg
+    return JSONResponse({"error": message, "detail": errors}, status_code=422)
+
+
 @app.get("/")
 async def root() -> dict[str, str]:
     return {"service": "conntrail-demo", "docs": "/api/config"}
@@ -138,12 +164,25 @@ async def analyse(payload: AnalyseRequest, request: Request) -> JSONResponse:
     model = requested_model or PROVIDERS[payload.provider].default_model
 
     try:
-        result = await run_analysis(
-            message=message,
-            provider=payload.provider,
-            model=model,
-            api_key=api_key,
-            agent=payload.agent,
+        result = await asyncio.wait_for(
+            run_analysis(
+                message=message,
+                provider=payload.provider,
+                model=model,
+                api_key=api_key,
+                agent=payload.agent,
+            ),
+            timeout=ANALYSIS_TIMEOUT_S,
+        )
+    except TimeoutError:
+        return JSONResponse(
+            {
+                "error": (
+                    f"Analysis timed out after {ANALYSIS_TIMEOUT_S:g}s waiting for the "
+                    "provider. It may be rate-limiting or slow; wait a moment and try again."
+                )
+            },
+            status_code=504,
         )
     except Exception as exc:  # provider/network errors: keep the demo responsive
         status_code, error = _provider_error(exc)

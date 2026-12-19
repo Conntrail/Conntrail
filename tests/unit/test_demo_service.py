@@ -198,7 +198,17 @@ def test_analyse_requires_api_key_and_agent():
     no_key.pop("api_key")
     assert client.post("/api/analyse", json=no_key).status_code == 422
 
-    assert client.post("/api/analyse", json=_analyse_payload(api_key="abc")).status_code == 422
+    short = client.post("/api/analyse", json=_analyse_payload(api_key="abc"))
+    assert short.status_code == 422
+    assert "abc" not in short.text
+    assert short.json().get("error")
+
+    wrong_type = client.post(
+        "/api/analyse", json=_analyse_payload(api_key=["sk-test-secret-123"])
+    )
+    assert wrong_type.status_code == 422
+    assert "sk-test-secret-123" not in wrong_type.text
+    assert wrong_type.json().get("error")
 
     no_agent = _analyse_payload()
     no_agent.pop("agent")
@@ -306,6 +316,44 @@ def test_analyse_maps_wrapped_provider_error(monkeypatch):
     assert "sk-test-secret-123" not in response.text
 
 
+def test_analyse_maps_wrapped_rate_limit_to_429(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from fastapi.testclient import TestClient
+
+    from conntrail.analyser import RetryExhaustedError
+    from demo.service import app as app_module
+
+    class RateLimitError(Exception):
+        pass
+
+    wrapped = RetryExhaustedError(RateLimitError("slow down"))
+    monkeypatch.setattr(app_module, "run_analysis", AsyncMock(side_effect=wrapped))
+    response = TestClient(app_module.app).post("/api/analyse", json=_analyse_payload())
+    assert response.status_code == 429
+    assert "sk-test-secret-123" not in response.text
+
+
+def test_analyse_times_out_clearly(monkeypatch):
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from fastapi.testclient import TestClient
+
+    from demo.service import app as app_module
+
+    async def slow(**kwargs):
+        await asyncio.sleep(0.2)
+        return {}
+
+    monkeypatch.setattr(app_module, "ANALYSIS_TIMEOUT_S", 0.01)
+    monkeypatch.setattr(app_module, "run_analysis", AsyncMock(side_effect=slow))
+    response = TestClient(app_module.app).post("/api/analyse", json=_analyse_payload())
+    assert response.status_code == 504
+    assert "timed out" in response.json()["error"].lower()
+    assert "sk-test-secret-123" not in response.text
+
+
 def test_config_lists_providers_and_byok():
     from fastapi.testclient import TestClient
 
@@ -388,3 +436,51 @@ def test_run_analysis_returns_agent_fields(monkeypatch):
     assert payload["entropy_score"] == 0.75
     assert payload["stability"] == "fragile"
     assert "ticket_dispatcher" in payload["plain_language_summary"]
+
+
+def test_run_analysis_invalid_route_reply_yields_unknown_payload(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from conntrail.contrast import ContrastSet
+    from demo.service import runner
+    from demo.service.runner import run_analysis
+
+    class FakeLLM:
+        async def ainvoke(self, messages):
+            return SimpleNamespace(content="I cannot choose", usage_metadata=None, response_metadata={})
+
+    class FakeGenerator:
+        last_usage = None
+        last_model = "gpt-4o-mini"
+
+        def __init__(self, llm):
+            self.llm = llm
+
+        async def generate(self, text):
+            return ContrastSet(similar="a", neutral="b", opposite="c")
+
+    monkeypatch.setattr(runner, "build_chat_model", lambda *a, **k: FakeLLM())
+    monkeypatch.setattr(runner, "ContrastGenerator", FakeGenerator)
+
+    payload = asyncio.run(
+        run_analysis(
+            "my invoice is wrong",
+            provider="openai",
+            model="gpt-4o-mini",
+            api_key="sk-test-secret-123",
+            agent=_billing_blueprint(),
+        )
+    )
+
+    assert payload["original_route"] == "unknown"
+    assert payload["raw_outputs"] == {
+        "similar": "unknown",
+        "neutral": "unknown",
+        "opposite": "unknown",
+    }
+    assert payload["entropy_score"] == 0.0
+    assert payload["agent_name"] == "Ticket dispatcher"
+    assert payload["candidate_routes"] == ["billing", "technical"]
+    assert payload["trace_id"]
+    assert "analysis_overhead" in payload
