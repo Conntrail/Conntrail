@@ -174,3 +174,189 @@ def test_make_router_node_uses_blueprint_prompt_and_custom_route():
     assert "Read the message and route it to the right queue." in system_msg.content
     assert "- technical: bugs or API errors" in system_msg.content
     assert human_msg.content == "the API returns 500"
+
+
+def _analyse_payload(**overrides):
+    payload = {
+        "message": "my invoice is wrong",
+        "provider": "openai",
+        "api_key": "sk-test-secret-123",
+        "agent": _billing_blueprint().model_dump(),
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_analyse_requires_api_key_and_agent():
+    from fastapi.testclient import TestClient
+
+    from demo.service.app import app
+
+    client = TestClient(app)
+
+    no_key = _analyse_payload()
+    no_key.pop("api_key")
+    assert client.post("/api/analyse", json=no_key).status_code == 422
+
+    assert client.post("/api/analyse", json=_analyse_payload(api_key="abc")).status_code == 422
+
+    no_agent = _analyse_payload()
+    no_agent.pop("agent")
+    assert client.post("/api/analyse", json=no_agent).status_code == 422
+
+    assert (
+        client.post("/api/analyse", json=_analyse_payload(provider="unknown")).status_code
+        == 422
+    )
+
+
+def test_analyse_happy_path_uses_default_model_and_hides_key(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from fastapi.testclient import TestClient
+
+    from demo.service import app as app_module
+    from demo.service.models import PROVIDERS
+
+    mocked = {"original_route": "billing", "entropy_score": 0.0}
+    run_mock = AsyncMock(return_value=mocked)
+    monkeypatch.setattr(app_module, "run_analysis", run_mock)
+    client = TestClient(app_module.app)
+
+    response = client.post("/api/analyse", json=_analyse_payload())
+
+    assert response.status_code == 200
+    assert response.json() == mocked
+    assert "sk-test-secret-123" not in response.text
+    kwargs = run_mock.await_args.kwargs
+    assert kwargs["message"] == "my invoice is wrong"
+    assert kwargs["provider"] == "openai"
+    assert kwargs["model"] == PROVIDERS["openai"].default_model
+    assert kwargs["api_key"] == "sk-test-secret-123"
+    assert kwargs["agent"].name == "Ticket dispatcher"
+
+
+def test_analyse_maps_provider_errors(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from fastapi.testclient import TestClient
+
+    from demo.service import app as app_module
+
+    class AuthenticationError(Exception):
+        pass
+
+    class RateLimitError(Exception):
+        pass
+
+    client = TestClient(app_module.app)
+
+    monkeypatch.setattr(
+        app_module,
+        "run_analysis",
+        AsyncMock(side_effect=AuthenticationError("bad key sk-test-secret-123")),
+    )
+    response = client.post("/api/analyse", json=_analyse_payload())
+    assert response.status_code == 400
+    assert "key" in response.json()["error"].lower()
+    assert "sk-test-secret-123" not in response.text
+
+    monkeypatch.setattr(
+        app_module, "run_analysis", AsyncMock(side_effect=RateLimitError("429"))
+    )
+    response = client.post("/api/analyse", json=_analyse_payload())
+    assert response.status_code == 429
+    assert "sk-test-secret-123" not in response.text
+
+    monkeypatch.setattr(
+        app_module,
+        "run_analysis",
+        AsyncMock(side_effect=RuntimeError("boom sk-test-secret-123")),
+    )
+    response = client.post("/api/analyse", json=_analyse_payload())
+    assert response.status_code == 502
+    assert "sk-test-secret-123" not in response.text
+
+
+def test_config_lists_providers_and_byok():
+    from fastapi.testclient import TestClient
+
+    from demo.service.app import app
+
+    client = TestClient(app)
+    body = client.get("/api/config").json()
+
+    assert body["byok"] is True
+    assert body["max_message_chars"] == 600
+    assert [p["id"] for p in body["providers"]] == [
+        "anthropic",
+        "openai",
+        "groq",
+        "openrouter",
+        "google",
+    ]
+    assert all(p["get_key_url"].startswith("https://") for p in body["providers"])
+
+
+def test_healthz_ok():
+    from fastapi.testclient import TestClient
+
+    from demo.service.app import app
+
+    response = TestClient(app).get("/healthz")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_run_analysis_returns_agent_fields(monkeypatch):
+    import asyncio
+
+    from conntrail.analyser import AnalysisResult
+    from conntrail.contrast import ContrastSet
+    from demo.service import runner
+    from demo.service.runner import run_analysis
+
+    monkeypatch.setattr(runner, "build_chat_model", lambda *a, **k: object())
+
+    class FakeGenerator:
+        last_usage = None
+        last_model = "gpt-4o-mini"
+
+        def __init__(self, llm):
+            self.llm = llm
+
+        async def generate(self, text):
+            return ContrastSet(similar="a", neutral="b", opposite="c")
+
+    class FakeAnalyser:
+        async def analyse(self, node_fn, state, contrasts, **kwargs):
+            return AnalysisResult(
+                original_route="billing",
+                contrast_routes={"similar": "billing", "neutral": "technical", "opposite": "technical"},
+                entropy_score=0.75,
+                attribution_dimension="semantic intensity",
+                counterfactual_route="technical",
+                raw_outputs={},
+            )
+
+    monkeypatch.setattr(runner, "ContrastGenerator", FakeGenerator)
+    monkeypatch.setattr(runner, "DivergenceAnalyser", FakeAnalyser)
+
+    payload = asyncio.run(
+        run_analysis(
+            "my invoice is wrong",
+            provider="openai",
+            model="gpt-4o-mini",
+            api_key="sk-test-secret-123",
+            agent=_billing_blueprint(),
+        )
+    )
+
+    assert payload["agent_name"] == "Ticket dispatcher"
+    assert payload["candidate_routes"] == ["billing", "technical"]
+    assert payload["provider"] == "openai"
+    assert payload["model"] == "gpt-4o-mini"
+    assert payload["node_id"] == "ticket_dispatcher"
+    assert payload["entropy_score"] == 0.75
+    assert payload["stability"] == "fragile"
+    assert "ticket_dispatcher" in payload["plain_language_summary"]

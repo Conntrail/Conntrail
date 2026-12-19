@@ -1,11 +1,13 @@
 """
-Run the real Conntrail analysis for one message.
+Run the real Conntrail analysis for one message and one agent blueprint.
 
 Uses the SDK's ContrastGenerator (1 call) and DivergenceAnalyser (4 node
-re-runs) — exactly the path the library ships, not a reimplementation.
+re-runs) — exactly the path the library ships, not a reimplementation. The
+visitor's provider, model and API key are passed explicitly for each request.
 """
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -13,34 +15,29 @@ from conntrail.analyser import DivergenceAnalyser
 from conntrail.contrast import ContrastGenerator
 from conntrail.cost import build_analysis_overhead
 from conntrail.record import TraceRecord
-from demo.service.models import ModelConfig, build_chat_model
-from demo.service.router import NODE_ID, ROUTES, make_router_node
+from demo.service.models import build_chat_model
+from demo.service.router import AgentBlueprint, make_router_node
 
 
-async def run_analysis(message: str, configs: list[ModelConfig]) -> dict[str, Any]:
-    """Analyse one message, trying each config in order.
-
-    Free models are rate-limited or occasionally return unusable output, so we
-    fall back through the candidate list before giving up.
-    """
-    last_error: Exception | None = None
-    for cfg in configs:
-        try:
-            return await _run_once(message, cfg)
-        except Exception as exc:  # noqa: BLE001 - deliberate fallback across models
-            last_error = exc
-    assert last_error is not None
-    raise last_error
+def _node_id(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "agent"
 
 
-async def _run_once(message: str, cfg: ModelConfig) -> dict[str, Any]:
-    """Run the real Conntrail analysis for one message and model config."""
-    llm = build_chat_model(cfg)
+async def run_analysis(
+    message: str,
+    *,
+    provider: str,
+    model: str,
+    api_key: str,
+    agent: AgentBlueprint,
+) -> dict[str, Any]:
+    """Run the real Conntrail analysis for one message and blueprint."""
+    llm = build_chat_model(provider, model, api_key)
     generator = ContrastGenerator(llm=llm)
     contrasts = await generator.generate(message)
 
     analyser = DivergenceAnalyser()
-    node_fn = make_router_node(llm)
+    node_fn = make_router_node(llm, agent)
     result = await analyser.analyse(
         node_fn,
         {"message": message},
@@ -55,19 +52,16 @@ async def _run_once(message: str, cfg: ModelConfig) -> dict[str, Any]:
         re_run_latency_ms=result.analysis_latency_ms,
         retries=result.retries,
         contrast_usage=generator.last_usage,
-        contrast_model=generator.last_model or cfg.model,
+        contrast_model=generator.last_model or model,
     )
-    # The demo runs on free models only — the analysis genuinely costs $0, so
-    # don't surface a price-table estimate that implies otherwise.
-    if cfg.model.endswith(":free") or cfg.model == "openrouter/free":
-        overhead["cost_usd"] = 0.0
 
     # Normalise -0.0 so the UI never renders "-0.00".
     entropy = round(result.entropy_score, 3) + 0.0
     stability = TraceRecord.stability_label(entropy)
+    node_id = _node_id(agent.name)
     record = TraceRecord(
         trace_id=TraceRecord.make_id(),
-        node_id=NODE_ID,
+        node_id=node_id,
         timestamp=datetime.now(UTC),
         original_input=message,
         original_route=result.original_route,
@@ -75,7 +69,7 @@ async def _run_once(message: str, cfg: ModelConfig) -> dict[str, Any]:
         stability=stability,
         attribution_dimension=result.attribution_dimension,
         plain_language_summary=TraceRecord.build_summary(
-            NODE_ID,
+            node_id,
             result.original_route,
             stability,
             entropy,
@@ -89,7 +83,8 @@ async def _run_once(message: str, cfg: ModelConfig) -> dict[str, Any]:
     )
 
     payload = record.to_dict()
-    payload["candidate_routes"] = list(ROUTES)
-    payload["model"] = cfg.model
-    payload["provider"] = cfg.provider
+    payload["agent_name"] = agent.name
+    payload["candidate_routes"] = [route.id for route in agent.routes]
+    payload["model"] = model
+    payload["provider"] = provider
     return payload
