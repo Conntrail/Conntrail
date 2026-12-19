@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Live demo · Conntrail</title>
-  <meta name="description" content="Run Conntrail's real contrastive analysis on your own support message. Live, free, no signup.">
+  <meta name="description" content="Bring your own provider key, configure a routing agent blueprint, and run Conntrail's real contrastive analysis on one message.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -25,48 +25,80 @@
     <section class="live interactive-demo">
       <div class="page-head grid-bg">
         <p class="eyebrow">Live analysis</p>
-        <h1>Run a real routing measurement.</h1>
+        <h1>Bring your key. Build an agent. Run a measurement.</h1>
         <p class="subtitle">
-          Type a customer-support message. Conntrail generates three perturbations,
-          re-runs the router on all four inputs, and measures how stable the route is.
-          Submitted messages run the real SDK against free models. If the free
-          service is asleep or unavailable, a frozen fixture example is shown and
-          labelled as one.
+          Choose a preset or configure your own routing agent, then run the real
+          Conntrail SDK on one message. Every analysis uses your own provider key
+          for 1 contrast call and 4 node runs. Your key is sent only with that
+          request and is never stored.
         </p>
+      </div>
+
+      <div class="builder-shell">
+        <div class="builder-panel">
+          <div class="demo-pane-head"><span>01 · Agent blueprint</span><span class="demo-output-tag">Preset or your own</span></div>
+          <div class="builder-body">
+            <div class="preset-row" id="agent-presets" role="group" aria-label="Agent presets"></div>
+            <div class="field-row">
+              <label class="field">Agent name
+                <input id="agent-name" type="text" maxlength="60" autocomplete="off" placeholder="Support router">
+              </label>
+              <label class="field">Role
+                <input id="agent-role" type="text" maxlength="160" autocomplete="off" placeholder="the routing layer of a support agent">
+              </label>
+            </div>
+            <div class="routes-head">
+              <span class="field-label">Routes</span>
+              <button class="sb-btn" type="button" id="agent-add-route">Add route</button>
+            </div>
+            <div id="agent-routes" class="route-list"></div>
+            <label class="field">Instructions
+              <textarea id="agent-instructions" rows="3" maxlength="2000" placeholder="Read the message and choose the route that fits best."></textarea>
+            </label>
+            <div class="diagram-wrap">
+              <span class="field-label">Blueprint preview</span>
+              <div id="agent-diagram" class="agent-diagram" aria-live="polite"></div>
+            </div>
+            <div>
+              <span class="field-label">Sample messages for this agent</span>
+              <div class="live-examples" id="agent-samples"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="builder-panel builder-model">
+          <div class="demo-pane-head"><span>02 · Model and key</span><span class="demo-live-tag">Bring your own key</span></div>
+          <div class="builder-body">
+            <label class="field">Provider
+              <select id="live-provider" name="provider"></select>
+            </label>
+            <label class="field">Model
+              <input id="live-model" name="model" type="text" maxlength="200" autocomplete="off">
+            </label>
+            <label class="field">API key
+              <input id="live-key" name="api_key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key">
+            </label>
+            <p class="provider-link-row">
+              <a id="live-get-key" href="#" target="_blank" rel="noopener">Get Key</a>
+              <span id="live-get-key-label" class="field-hint"></span>
+            </p>
+            <p class="field-hint">Your key is sent only with this request, used for 1 contrast call and 4 node runs, and never stored or logged.</p>
+            <p class="field-hint">Paid providers may charge your key for those calls. Free-tier providers work too.</p>
+          </div>
+        </div>
       </div>
 
       <div class="demo-shell">
         <div class="demo-input-pane">
-          <div class="demo-pane-head"><span>01 · Input</span><span class="demo-live-tag">Live · free models</span></div>
+          <div class="demo-pane-head"><span>03 · Message</span><span class="demo-live-tag" id="live-provider-label">Your key</span></div>
           <form id="live-form" class="live-form" novalidate>
-            <label for="live-message">Customer-support message</label>
+            <label for="live-message">Message to route</label>
             <textarea id="live-message" name="message" rows="4" maxlength="600"
               placeholder="e.g. This is the third time I've asked. I want my money back now, or I'm calling my lawyer."></textarea>
 
             <div class="live-examples" id="live-examples">
-              <span class="live-examples-label">Try an example:</span>
+              <span class="live-examples-label">Try a sample:</span>
             </div>
-
-            <details class="live-byok">
-              <summary>Bring your own free key (optional)</summary>
-              <p class="subtitle">
-                The free demo is capped. To run unlimited, paste a free OpenRouter
-                (<code>sk-or-…</code>) or Groq (<code>gsk_…</code>) key. It is sent only to the
-                provider for this request and never stored.
-              </p>
-              <div class="field-row">
-                <label>Provider
-                  <select id="live-provider" name="provider">
-                    <option value="">auto-detect</option>
-                    <option value="openrouter">OpenRouter</option>
-                    <option value="groq">Groq</option>
-                  </select>
-                </label>
-                <label>API key
-                  <input id="live-key" name="api_key" type="password" autocomplete="off" placeholder="sk-or-… or gsk_…">
-                </label>
-              </div>
-            </details>
 
             <div id="live-turnstile"></div>
 
@@ -76,11 +108,16 @@
             </div>
           </form>
           <div class="live-meta" id="live-meta"></div>
-          <p class="demo-note">Free models may use your input for training. Do not paste anything sensitive.</p>
+          <p class="demo-note">Do not paste anything sensitive. Your provider may use inputs for training under its own terms.</p>
         </div>
 
         <div class="demo-output-pane">
-          <div class="demo-pane-head"><span>02 · Measurement</span><span class="demo-output-tag">Entropy + attribution + counterfactual</span></div>
+          <div class="demo-pane-head"><span>04 · Measurement</span><span class="demo-output-tag">Entropy + attribution + counterfactual</span></div>
+          <div class="live-empty" id="live-empty">
+            <p class="live-empty-title">Your measurement appears here.</p>
+            <p class="subtitle">Pick a blueprint, paste your provider key, and run one message. Every analysis makes one contrast call and re-runs the routing node on four inputs using your key.</p>
+            <button class="sb-btn" type="button" id="live-example-btn">Show a frozen example</button>
+          </div>
           <article class="case" id="live-result" hidden aria-live="polite"></article>
         </div>
       </div>

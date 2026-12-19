@@ -1,0 +1,75 @@
+{
+  "presets": [
+    {
+      "id": "support-router",
+      "title": "Support router",
+      "name": "Support router",
+      "role": "the routing layer of a customer-support agent",
+      "routes": [
+        {"id": "refund", "description": "the customer wants money back for an order"},
+        {"id": "order_status", "description": "the customer asks where an order is or about delivery status"},
+        {"id": "escalate", "description": "the customer is angry, threatens, or demands a human or manager"},
+        {"id": "general", "description": "anything else"}
+      ],
+      "instructions": "Read the customer message and decide which team should handle it. Prefer a specific route over general when the intent is clear.",
+      "sample_messages": [
+        "I want a refund for an order that never arrived.",
+        "Where is my order? It was supposed to arrive last week and I am getting frustrated.",
+        "This is the third time I have asked. I want my money back now or I am calling my lawyer."
+      ]
+    },
+    {
+      "id": "lead-qualifier",
+      "title": "Lead qualifier",
+      "name": "Lead qualifier",
+      "role": "the routing layer of a B2B sales team",
+      "routes": [
+        {"id": "sales", "description": "ready to buy, multi-seat rollout, or asks about compliance and rollout"},
+        {"id": "nurture", "description": "early research or general product interest"},
+        {"id": "support", "description": "implementation question or API troubleshooting from an evaluator"},
+        {"id": "disqualify", "description": "student, personal project, or no business intent"}
+      ],
+      "instructions": "Read the inbound message and route it to the right team. Score on scope and intent, not phrasing. Prefer sales for multi-seat or compliance-driven evaluations.",
+      "sample_messages": [
+        "We are rolling out a data platform for 300 analysts and need SSO plus audit logs. How do you handle compliance?",
+        "Our API calls keep failing during peak hours. Can your SDK handle retries?",
+        "I want free access to your docs for a school assignment."
+      ]
+    },
+    {
+      "id": "moderation-triage",
+      "title": "Moderation triage",
+      "name": "Moderation triage",
+      "role": "a content moderation router",
+      "routes": [
+        {"id": "allow", "description": "safe, on-topic contribution"},
+        {"id": "review", "description": "borderline, ambiguous, or needs human context"},
+        {"id": "block", "description": "harassment, threats, spam, or clear policy violations"}
+      ],
+      "instructions": "Read the post and choose the moderation action. Prefer review when context is ambiguous and block only for clear policy violations.",
+      "sample_messages": [
+        "Great write-up, thanks for sharing the benchmarks.",
+        "I think the author is missing the point, but I see why they wrote it.",
+        "You are an idiot and I will find where you work."
+      ]
+    },
+    {
+      "id": "ticket-dispatcher",
+      "title": "Ticket dispatcher",
+      "name": "Ticket dispatcher",
+      "role": "a support ticket dispatcher",
+      "routes": [
+        {"id": "billing", "description": "payments, invoices, refunds, and subscription charges"},
+        {"id": "technical", "description": "bugs, errors, API failures, and integration issues"},
+        {"id": "account", "description": "login, permissions, seats, and account settings"},
+        {"id": "escalate", "description": "abuse, legal threats, or a demand for a manager"}
+      ],
+      "instructions": "Read the ticket and route it to the queue that can resolve it fastest. Prefer escalate only for explicit legal or management demands.",
+      "sample_messages": [
+        "My invoice shows a duplicate charge this month.",
+        "The API returns a 500 error whenever I send an empty payload.",
+        "I cannot log in after changing my email address."
+      ]
+    }
+  ]
+}
