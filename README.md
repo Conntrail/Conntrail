@@ -134,7 +134,9 @@ healthchecked.
 
 The website at **https://conntrail.ibzie.dev** (`demo/site/`) is storyboard-first:
 four failure stories told frame by frame from the user's side and the PM's side,
-with a live analysis page and a frozen-fixture fallback.
+plus a bring-your-own-key live demo where a visitor configures an agent
+blueprint (or picks a preset) and runs the real SDK on one message. The live
+page also has an explicit frozen-fixture example.
 
 `demo.sh` brings up the collector + dashboard, traces a real external agent
 (the [Sequence-game tournament](examples/sequence/), used read-only), and

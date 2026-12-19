@@ -33,6 +33,16 @@ Conntrail classifies and fires `on_alert`, and the team's runbook acts.
 `#case-picker` / `#case-view` hooks and `data/demo.json` schema still apply
 (`story` is an additive per-case field). Dash rule covers `live.js` too.
 
+**Live demo BYOK + blueprint pass (Dec 2026):** `live.html` is now a builder
+page: preset/custom agent blueprint (name, role, route rows, instructions,
+sample chips, node → routes diagram), mandatory bring-your-own-key provider
+panel (Claude, OpenAI, Groq, OpenRouter, Google Gemini with Get Key links,
+editable model, password key input), message input, and an empty measurement
+pane with an explicit "Show a frozen example" button. Styles live in
+`style.css` §24; presets in `data/agents.json`; `live.js` never saves keys and
+never auto-loads a fixture. `_headers` `connect-src` allows
+`https://conntrail-demo.onrender.com`. No contact CTA on the live page for now.
+
 ## 1. Design rationale (the "why")
 
 Conntrail is a **measurement product**. It measures how stable an agent's

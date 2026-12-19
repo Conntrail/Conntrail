@@ -1,50 +1,81 @@
 # Conntrail live demo service
 
-A small FastAPI service that runs the **real Conntrail SDK** — contrast
-generation + divergence analysis — on a visitor's support message, using
-free-tier LLM providers. It powers the "Live demo" page on the website.
+A small FastAPI service that runs the **real Conntrail SDK** (contrast
+generation + divergence analysis) on a visitor-configured routing agent
+blueprint using the visitor's own provider, model and API key. It powers the
+"Live demo" page on the website.
 
 ```
-POST /api/analyse  {message, provider?, api_key?, turnstile_token?}
-GET  /api/config   -> providers/models the server offers
-GET  /healthz      -> liveness + whether a trial key is configured
+POST /api/analyse  {message, provider, model?, api_key, agent, turnstile_token?}
+GET  /api/config   -> providers, byok flag, limits
+GET  /healthz      -> liveness
 ```
 
 ## Why it exists
 
 The static demo on the site is precomputed. This service lets a visitor see
-Conntrail *actually run* — 1 contrast call + 4 node re-runs — without us
-incurring per-token cost. Two modes:
+Conntrail *actually run* on their own agent blueprint: 1 contrast call + 4 node
+re-runs, paid with their own provider key. There is no server key, free trial,
+cache or daily cap. Keys are never stored or logged; the key is held in memory
+for the single request only.
 
-- **Free trial** — the server's own free-tier key, capped per-IP and per-day,
-  with response caching. Cost: $0 as long as the caps hold.
-- **Bring-your-own-key** — the visitor supplies a free OpenRouter/Groq key;
-  it is sent only to the provider for that request and never stored.
+## Providers
 
-## Free models
+| Provider id | Label | Default model | Key prefix | Get Key |
+|---|---|---|---|---|
+| `anthropic` | Claude | `claude-haiku-4-5-20251001` | `sk-ant-` | https://console.anthropic.com/settings/keys |
+| `openai` | OpenAI | `gpt-4o-mini` | `sk-` | https://platform.openai.com/api-keys |
+| `groq` | Groq | `llama-3.3-70b-versatile` | `gsk_` | https://console.groq.com/keys |
+| `openrouter` | OpenRouter | `deepseek/deepseek-v4.1-flash` | `sk-or-` | https://openrouter.ai/settings/keys |
+| `google` | Google Gemini | `gemini-2.0-flash` | `AIza` | https://aistudio.google.com/app/apikey |
 
-Only free-tier providers are supported on purpose. Defaults live in
-`models.py` (`FREE_MODELS`) with an ordered fallback list, because free
-models are frequently rate-limited (429) or return unusable output:
+`model` is optional in the request and defaults to the provider's default model.
+Model names are editable in the UI; paid providers may charge the visitor's key
+for the 5 model calls per analysis.
 
-| Provider | Default model | Notes |
-|---|---|---|
-| OpenRouter | `cohere/north-mini-code:free` | fallbacks: `poolside/laguna-s-2.1:free`, `dots-studio/dots-3-note-preview:free`, `google/gemma-4-31b-it:free` |
-| Groq | `llama-3.3-70b-versatile` | highest published daily cap (1000 req/day, 200K tokens/day) |
+## Agent blueprint
 
-Avoid reasoning free models for this task — they spend the token budget
-thinking instead of emitting the contrast JSON.
+```json
+{
+  "message": "I want a refund for an order that never arrived.",
+  "provider": "openai",
+  "model": "gpt-4o-mini",
+  "api_key": "sk-...",
+  "agent": {
+    "name": "Support router",
+    "role": "the routing layer of a customer-support agent",
+    "routes": [
+      {"id": "refund", "description": "the customer wants money back for an order"},
+      {"id": "order_status", "description": "the customer asks about delivery status"}
+    ],
+    "instructions": "Read the customer message and decide which team should handle it."
+  }
+}
+```
+
+- `name`: 1-60 characters; also becomes the trace `node_id` slug.
+- `role`: optional, up to 160 characters.
+- `routes`: 2-6 unique entries. Route `id` must match `^[a-z][a-z0-9_]{0,23}$`;
+  `description` is optional, up to 120 characters.
+- `instructions`: 10-2000 characters.
+- The server renders role + instructions + route list + a strict "reply with
+  ONLY the route id" line into the system prompt. Unparseable replies return
+  route `unknown`.
+
+Presets (support router, lead qualifier, moderation triage, ticket dispatcher)
+live in `demo/site/data/agents.json` so the page renders even when the service
+is asleep.
 
 ## Run locally
 
 ```bash
-# in the repo root, with a key in .env (gitignored)
-set -a; . ./.env; set +a
-uvicorn demo.service.app:app --host 127.0.0.1 --port 8000
+PYTHONPATH=src uvicorn demo.service.app:app --host 127.0.0.1 --port 8000
 ```
 
-Then preview the site with `python demo/site/dev_server.py` (port 8090) and open
-`/live.html` — it calls the local service automatically.
+No provider key is needed on the server. Then preview the site with
+`python demo/site/dev_server.py` (port 8090) and open `/live.html`; it calls
+`http://127.0.0.1:8000` automatically on localhost. Paste your own provider key
+in the page to run an analysis.
 
 ## Deploy to Render (free plan)
 
@@ -53,30 +84,29 @@ at the **repo root**, so either create the web service manually in the Render
 dashboard with the commands below, or copy `demo/render.yaml` to the repo root
 when using Blueprints.
 
-- build: `pip install -e ".[server,openai,groq]"`
+- build: `pip install -e ".[server,openai,groq,anthropic,google]"`
 - start: `uvicorn demo.service.app:app --host 0.0.0.0 --port $PORT`
 - health check: `/healthz`
 
-Set the trial key and caps in the Render dashboard (they are `sync: false`,
-so they are never read from the repo):
+Environment variables:
 
 | Variable | Purpose |
 |---|---|
-| `GROQ_API_KEY` *or* `OPENROUTER_API_KEY` | the free trial key |
-| `DEMO_PROVIDER` / `DEMO_MODEL_OPENROUTER` | override the default free model |
-| `DEMO_PER_IP_LIMIT` | analyses per IP per 10 minutes (default 3) |
-| `DEMO_DAILY_CAP` | global analyses per UTC day (default 200) |
 | `ALLOWED_ORIGINS` | comma-separated CORS origins |
 | `TURNSTILE_SECRET` / `TURNSTILE_SITE_KEY` | optional bot check |
 
-Then set the deployed URL in `demo/site/config.js` (`CONNTRAIL_DEMO_API`).
+No server provider key is configured or required. Set the deployed URL in
+`demo/site/config.js` (`CONNTRAIL_DEMO_API`) and keep `demo/site/_headers`
+`connect-src` in sync with that origin.
 
-Render's free plan sleeps after 15 minutes idle (~1 min cold start) and runs a
-single instance, so the in-memory rate limiter and cache are sufficient. They
-reset on restart, which is fine for a demo.
+Render's free plan sleeps after 15 minutes idle (~1 min cold start), so the
+first request after idle may be slow.
 
 ## Tests
 
-`tests/integration/test_demo_service_live.py` runs against real free models
-and is skipped unless a provider key is present. There are no mocked LLM
-tests — the point is to verify the real path.
+- `tests/unit/test_demo_service.py` covers provider builders, blueprint
+  validation, prompt rendering, route parsing, API validation and error
+  mapping without network calls.
+- `tests/integration/test_demo_service_live.py` runs against a real provider
+  and is skipped unless `DEMO_TEST_API_KEY` is set (optionally
+  `DEMO_TEST_PROVIDER`, default `openai`, and `DEMO_TEST_MODEL`).

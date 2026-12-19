@@ -8,7 +8,8 @@ It is a static site: precomputed `TraceRecord` fixtures for the use-case pages,
 **no LLM calls and no server-side rendering** for those. Cloudflare Pages
 Functions provide the contact endpoint (`POST /api/contact`). The **Live demo**
 page (`live.html`) additionally calls the separate `demo/service` API to run
-the real Conntrail analysis on the visitor's message using free models.
+the real Conntrail analysis on a visitor-configured agent blueprint using the
+visitor's own provider key (bring-your-own-key, mandatory).
 
 This whole folder (and `../service`, `../fixtures`) is the demo/marketing
 material — it is intentionally kept out of the SDK packages in `src/`.
@@ -19,7 +20,7 @@ material — it is intentionally kept out of the SDK packages in `src/`.
 demo/site/
   index.html            hero, four-frame homepage storyboard, live demo, method, links
   use-cases.html        four stories, each a four-frame storyboard with a step/board toggle
-  live.html             run Conntrail live on your own message (free models)
+  live.html             configure an agent + bring your own key, run one message
   how-it-works.html     four-frame method board, failure classifier, boundaries, labels
   compare.html          Conntrail compared with Arize Phoenix, Langfuse, LangSmith
   pricing.html          self-hosted vs managed enterprise
@@ -30,6 +31,7 @@ demo/site/
   config.js             runtime config: demo API URL + Turnstile site key
   favicon.svg           brand mark (one node, three routes)
   data/demo.json        frozen use-case fixtures (generated, committed)
+  data/agents.json      four preset agent blueprints for the live demo
   functions/api/contact.js   Cloudflare Pages Function for the contact form
   dev_server.py         zero-dependency local preview (static + form stub)
   _headers              security headers (CSP, etc.)
@@ -39,11 +41,22 @@ demo/site/
 
 ## Live demo
 
-`live.html` runs the **real** Conntrail analysis on the visitor's message via
-the `demo/service` API (see `../service/README.md`). Free models only, capped,
-with a bring-your-own-key escape hatch. Set the deployed API URL in
-`config.js` (`CONNTRAIL_DEMO_API`); when previewing on localhost the page calls
-`http://127.0.0.1:8000` automatically.
+`live.html` lets a visitor pick one of four preset agent blueprints or edit
+their own (name, role, routes with descriptions, instructions, sample
+messages), choose a provider (Claude, OpenAI, Groq, OpenRouter, Google
+Gemini) and paste their own API key. Each provider row has a **Get Key** link
+to the provider console. The page calls the `demo/service` API (see
+`../service/README.md`), which runs the real Conntrail SDK: 1 contrast call +
+4 node runs on that key.
+
+- The key is sent only with that request; it is never stored in localStorage,
+  cookies or server logs.
+- No server key or free trial exists; a key is required to run.
+- The result pane starts empty. **Show a frozen example** loads fixture 01
+  explicitly and labels it as a frozen example (not a live run).
+- Set the deployed API URL in `config.js` (`CONNTRAIL_DEMO_API`); when
+  previewing on localhost the page calls `http://127.0.0.1:8000`
+  automatically. `_headers` must allow that origin in `connect-src`.
 
 ## Use cases and storyboards
 
@@ -151,7 +164,9 @@ python -m http.server 8080 --directory demo/site
 
 - Precomputed fixtures only; no live calls in the use-case pages. The live
   page labels the frozen fixture fallback when the demo service is unreachable.
-- The live demo runs free models only, capped, never a paid model.
+- The live demo is bring-your-own-key only: no server key, free trial, cache
+  or daily cap. Keys are never stored or logged. Paid providers may charge the
+  visitor's key for the 5 model calls per analysis; the page states this.
 - The improvement loop (CPE-GEPA) is **experimental** — one footer link, never
   in the pitch, pricing, or demo flow.
 - Self-hosted is available now; managed enterprise is labelled "in progress"
