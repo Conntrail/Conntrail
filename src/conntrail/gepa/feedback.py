@@ -220,14 +220,58 @@ class CPEFeedbackFunction:
         self._on_attempt_scored = on_attempt_scored
         self._cost_weight = float(cost_weight)
         self._output_field = output_field
+        self._scored_attempt_ids: set[str] = set()
+
+    def _resolve_attempt(
+        self, attempts, pred, pred_trace, trace
+    ) -> PromptAttemptRecord | None:
+        """Map a metric call back to the rollout attempt via our prediction tag."""
+        candidates = [pred]
+        for trace_entries in (pred_trace, trace):
+            if trace_entries:
+                candidates.extend(
+                    entry[2] for entry in trace_entries if len(entry) >= 3
+                )
+        for obj in candidates:
+            attempt_id = getattr(obj, "_conntrail_attempt_id", None)
+            if attempt_id:
+                for attempt in attempts:
+                    if attempt.attempt_id == attempt_id:
+                        return attempt
+        return None
+
+    def _base_score(self, attempt: PromptAttemptRecord, gold, pred) -> float:
+        if attempt.scalar_score is not None:
+            return attempt.scalar_score
+        if self._task_metric is not None:
+            return float(self._task_metric(gold, pred))
+        if attempt.mean_entropy is not None:
+            return 1.0 - attempt.mean_entropy
+        return 0.0
 
     def __call__(self, gold, pred, trace=None, pred_name=None, pred_trace=None, program_trace=None):
         attempts = self._collector.all_attempts
         if not attempts:
             return self._result(0.0, "No attempts recorded yet.")
 
-        latest = attempts[-1]
+        resolved = self._resolve_attempt(attempts, pred, pred_trace, trace)
+        latest = resolved if resolved is not None else attempts[-1]
         baseline = attempts[0]
+
+        # dspy.GEPA calls the metric again with pred_name set while building its
+        # reflective dataset. That call must reuse the trajectory's own attempt
+        # and feedback without re-scoring/mutating it or re-firing persistence.
+        if pred_name is not None:
+            base_score = self._base_score(latest, gold, pred)
+            score = self._apply_cost_weight(latest, baseline, base_score)
+            feedback = latest.feedback
+            if not feedback:
+                feedback = cpe_feedback(latest, baseline=baseline)
+                if self._task_metric is not None:
+                    note = _correctness_note(gold, pred, self._output_field)
+                    if note:
+                        feedback = f"{feedback}\n{note}"
+            return self._result(score, feedback, attempt=latest)
 
         if self._task_metric is not None:
             # Persist onto the record itself — TraceCollector.end_attempt() has no
@@ -253,7 +297,12 @@ class CPEFeedbackFunction:
             if note:
                 feedback = f"{feedback}\n{note}"
         latest.feedback = feedback
-        if self._task_metric is not None and self._on_attempt_scored is not None:
+        if (
+            self._task_metric is not None
+            and self._on_attempt_scored is not None
+            and latest.attempt_id not in self._scored_attempt_ids
+        ):
+            self._scored_attempt_ids.add(latest.attempt_id)
             self._on_attempt_scored(latest)
         return self._result(score, feedback, attempt=latest)
 

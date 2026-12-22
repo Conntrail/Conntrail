@@ -64,8 +64,9 @@ def make_adapter_student(
             except Exception:
                 collector.abort_attempt()
                 raise
-            collector.end_attempt()
+            attempt = collector.end_attempt()
             prediction = dspy.Prediction(**output)
+            prediction._conntrail_attempt_id = attempt.attempt_id
             trace = dspy.settings.trace
             limit = dspy.settings.max_trace_size
             if trace is not None and limit and limit > 0:

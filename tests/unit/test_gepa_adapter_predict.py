@@ -133,3 +133,98 @@ def test_trace_entry_builds_real_dspy_reflective_dataset():
     assert reflective["predictor"][0]["Inputs"] == {"case": "my package is late"}
     assert reflective["predictor"][0]["Generated Outputs"] == {"resolution": "refund"}
     assert reflective["predictor"][0]["Feedback"] == "adapter feedback"
+
+
+class _TracedProbeAdapter:
+    input_keys = ("case",)
+    output_field = "resolution"
+
+    def run(self, instructions, inputs, config):
+        from datetime import UTC, datetime
+
+        from conntrail.contrast import ContrastSet
+        from conntrail.record import TraceRecord
+
+        case = inputs["case"]
+        improved = "improved" in instructions
+        if config.on_alert is not None:
+            entropy = {"a": 0.1, "b": 0.8, "c": 0.3}.get(case, 0.2)
+            stability = "fragile" if entropy > 0.6 else "confident"
+            config.on_alert(
+                TraceRecord(
+                    trace_id=f"t-{case}",
+                    node_id="resolve_case",
+                    timestamp=datetime.now(UTC),
+                    original_input=case,
+                    original_route="refund",
+                    entropy_score=entropy,
+                    stability=stability,
+                    attribution_dimension=f"dim-{case}",
+                    plain_language_summary="summary",
+                    raw_contrasts=ContrastSet(similar="s", neutral="n", opposite="o"),
+                    raw_outputs={},
+                    counterfactual_route=None,
+                )
+            )
+        if case == "a":
+            return {"resolution": "refund"}
+        if case == "b":
+            return {"resolution": "refund" if improved else "no_action"}
+        return {"resolution": "no_action"}
+
+    def metric(self, gold, output):
+        return 1.0 if output.get("resolution") == gold.get("resolution") else 0.0
+
+
+def test_real_gepa_compile_keeps_attempt_scores_feedback_and_hooks_consistent():
+    from conntrail.gepa import PromptSuggestionPipeline, PromptTarget
+
+    reflective_datasets = []
+
+    class Proposer:
+        def __call__(self, candidate, reflective_dataset, components_to_update):
+            reflective_datasets.append(reflective_dataset)
+            return {name: "improved prompt" for name in components_to_update}
+
+    hook_records = []
+
+    def hook(attempt):
+        hook_records.append((attempt.attempt_id, attempt.scalar_score))
+
+    adapter = _TracedProbeAdapter()
+    pipeline = PromptSuggestionPipeline(
+        target=PromptTarget(name="probe", instructions="baseline prompt"),
+        adapter=adapter,
+        trainset=[{"case": c, "resolution": "refund"} for c in ("a", "b", "c")],
+        valset=[{"case": "v1", "resolution": "refund"}],
+        holdout=[{"case": f"h{i}", "resolution": "refund"} for i in range(5)],
+        gepa_kwargs={
+            "instruction_proposer": Proposer(),
+            "max_metric_calls": 12,
+            "num_threads": 1,
+            "use_merge": False,
+            "skip_perfect_score": False,
+        },
+        on_attempt_scored=hook,
+    )
+    suggestion = pipeline.run()
+    attempts = pipeline.optimizer.collector.all_attempts
+
+    assert reflective_datasets, "expected GEPA to call the instruction proposer"
+    reflective_records = reflective_datasets[0]["predictor"]
+    by_case = {record["Inputs"]["case"]: record for record in reflective_records}
+    assert by_case["a"]["Feedback"].count("Mean entropy: 0.100") == 1
+    assert "dim-a" in by_case["a"]["Feedback"]
+    assert "Mean entropy: 0.800" in by_case["b"]["Feedback"]
+    assert "dim-b" in by_case["b"]["Feedback"]
+    assert "Mean entropy: 0.300" in by_case["c"]["Feedback"]
+    assert "dim-c" in by_case["c"]["Feedback"]
+
+    hook_ids = [attempt_id for attempt_id, _ in hook_records]
+    assert len(hook_ids) == len(set(hook_ids)) == len(attempts)
+    hook_scores = dict(hook_records)
+    for attempt in attempts:
+        assert attempt.scalar_score == hook_scores[attempt.attempt_id]
+        if attempt.traces:
+            assert attempt.traces[0].attribution_dimension in attempt.feedback
+    assert suggestion.metrics["seed"]["mean_task_score"] == pytest.approx(1 / 4)

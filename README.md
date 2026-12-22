@@ -311,7 +311,7 @@ The example harness wires the policy task's prompt file through a
 rejected/no_change, 2 invalid input or error):
 
 ```bash
-conntrail suggest --harness examples.gepa.suggest_policy:build_task \
+PYTHONPATH=. conntrail suggest --harness examples.gepa.suggest_policy:build_task \
     --out conntrail-suggestion.json --diff-out conntrail-suggestion.diff \
     --collector-url http://localhost:8000
 ```

@@ -1,8 +1,8 @@
 """Example codebase adapter for GEPA prompt-improvement suggestions.
 
-Run through the CLI:
+Run through the CLI from the repo root:
 
-    conntrail suggest --harness examples.gepa.suggest_policy:build_task
+    PYTHONPATH=. conntrail suggest --harness examples.gepa.suggest_policy:build_task
 
 The target is a weak prompt in ``examples/gepa/policy_prompt.txt``. The
 adapter runs the existing ``PolicyRouter`` with candidate instructions inside

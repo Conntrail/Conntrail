@@ -80,7 +80,7 @@ what this run measured — never the old repo's "+10%" figure.
 the collector running and model keys/rig configured, run the example harness:
 
 ```bash
-conntrail suggest --harness examples.gepa.suggest_policy:build_task \
+PYTHONPATH=. conntrail suggest --harness examples.gepa.suggest_policy:build_task \
   --out /tmp/conntrail-suggestion.json --diff-out /tmp/conntrail-suggestion.diff \
   --collector-url http://127.0.0.1:8000 --run-id demo-suggest \
   --max-metric-calls 8
