@@ -169,19 +169,29 @@ Build a dspy module class via a factory closure around
 `make_traced_router_class` pattern so dspy's per-candidate deep copies cannot
 fork the collector lock/config:
 
-- `self.predictor = dspy.Predict(signature)` where the signature is built from
-  the adapter's input keys and output field and is initialized with
-  `target.instructions` as its instructions text. This is the mutable
-  parameter dspy.GEPA evolves.
-- `forward(**inputs)`: read the current instructions from
-  `self.predictor.signature.instructions`, call
-  `collector.begin_attempt(instructions)`, run
-  `adapter.run(instructions, inputs, config)`, call `collector.end_attempt()`
-  (with no score yet; `CPEFeedbackFunction` stamps the score later), and return
-  `dspy.Prediction(**output)`.
-- The optimized module returned by dspy.GEPA exposes the selected final
-  instructions via `optimized.predictor.signature.instructions`; that text is
-  the candidate in the suggestion.
+- Use an `AdapterPredict(dspy.Predict)` subclass as the student's mutable
+  predictor: its signature is built from the adapter's input keys and output
+  field and initialized with `target.instructions`. Its `forward(**inputs)`
+  does not call an LM; it reads `self.signature.instructions`, opens/closes a
+  `TraceCollector` attempt around `adapter.run(instructions, inputs, config)`,
+  returns `dspy.Prediction(**output)`, and records a dspy trace tuple
+  `(self, inputs, prediction)` in `dspy.settings.trace` using the same
+  max_trace_size guard as `dspy.Predict._forward_postprocess`.
+- The trace tuple is required, not optional: dspy.GEPA's
+  `DspyAdapter.make_reflective_dataset` filters captured traces for entries
+  whose predictor signature equals the candidate's predictor signature. A
+  holder `Predict` that was never invoked would yield zero reflective examples
+  and GEPA would never propose an edit. With the subclass, `self.predictor` is
+  a real `dspy.Predict` instance found by `named_predictors()`, is mutated by
+  `build_program` via `signature.with_instructions(...)`, and is actually
+  invoked by the student wrapper's `forward(**inputs)`, so both evaluation
+  traces and `CPEFeedbackFunction` feedback map correctly. If the adapter
+  raises, abort/close the attempt cleanly before re-raising.
+- The outer student module's `forward(**inputs)` simply calls
+  `self.predictor(**inputs)`. The optimized module returned by dspy.GEPA
+  exposes the selected final instructions via
+  `optimized.predictor.signature.instructions`; that text is the candidate in
+  the suggestion.
 - The pipeline constructs `CPEGEPAOptimizer` in the same two-phase way as
   `run_live.py`: create the optimizer first, then assign the traced student
   built against `optimizer.collector` and `optimizer.conntrail_config`.
@@ -189,6 +199,9 @@ fork the collector lock/config:
   `entropy_alert_threshold=0.0`, `sample_rate=1.0` (preserving any base
   config's contrast model/model prices/cost settings) because synchronous
   trace collection before feedback is required.
+- Before relying on mocks, verify this student shape against the installed
+  dspy.GEPA's reflective-dataset path (a no-LLM probe or a fake reflection LM)
+  so a dspy API change that breaks trace capture fails loudly in tests.
 
 #### Feedback capture and evidence metrics
 
@@ -200,16 +213,23 @@ fork the collector lock/config:
 - Suggestion evidence aggregates attempt records by exact candidate prompt
   text (same grouping idea as the dashboard): per candidate count, mean raw
   task score, mean entropy, fragile/boundary/confident counts, dominant
-  attribution, total/mean tokens, estimated cost and latency. These are
-  reported for seed and best candidate when data exists (`null` otherwise).
+  attribution, total/mean tokens, estimated cost and latency. "Best
+  candidate" in suggestion metrics and rationale always means the exact
+  GEPA-selected optimized prompt that becomes `suggested_prompt`, not the
+  dashboard's independent highest-mean/cheaper-on-ties candidate. The seed
+  metrics are the attempts whose prompt text equals `baseline_prompt`. If the
+  selected prompt has no attempt records, its metrics are `null` and the
+  rationale says so; never substitute another candidate's metrics or
+  feedback.
 - Holdout evidence is computed outside GEPA by running seed and candidate with
   the adapter on every holdout example. Evaluation uses a no-trace config
   (`sample_rate=0.0`, `capture_cost=False`, `async_mode=True`) so holdout
   scoring does not add contrast-analysis calls or pollute attempt traces.
 - Rationale is deterministic and evidence-based: holdout accuracy delta and
   p-value, constraint/gate results, seed vs candidate CPE/stability and cost
-  deltas, plus an excerpt of recorded feedback for the best candidate (when
-  present). No invented reflection transcript or unrecorded causal claims.
+  deltas, plus an excerpt of recorded feedback for the selected candidate
+  prompt (when present). No invented reflection transcript or unrecorded
+  causal claims.
 
 #### Gate and statistics
 
@@ -329,6 +349,11 @@ CREATE INDEX idx_gepa_suggestions_run_id ON gepa_suggestions(run_id);
 - `before_after` route fetches attempts and suggestions for the run (via
   mocked-friendly collector client method); keep all existing seed/best,
   delta and candidate-table behavior unchanged.
+- If a run has suggestions but no/empty attempts, still render the suggestion
+  panel and show a short note that no attempt records were persisted; only
+  show the existing "no recorded attempts" error when there are neither
+  attempts nor suggestions. If both exist, render suggestion panel above the
+  existing seed/best cards.
 - Add a suggestion panel above the seed/best cards when a run has suggestions
   (render all suggestions for the run, newest/first as returned):
   - status badge (`recommended`, `rejected`, `no_change`), target name,
@@ -336,11 +361,12 @@ CREATE INDEX idx_gepa_suggestions_run_id ON gepa_suggestions(run_id);
   - unified diff in a `<pre>` (escaped, monospace, wraps on mobile);
   - rationale, holdout evidence (means, delta, p-value, n, gate reasons), and
     constraint violations;
-  - links/excerpt of suggested prompt metrics (entropy/stability/cost deltas
-    when present).
+  - suggested-prompt metrics (entropy/stability/cost deltas when present),
+    clearly tied to the suggested prompt.
 - If no suggestion exists for a run, render exactly as today (no regression).
   Dashboard client test double gains `get_gepa_suggestions` (existing test
-  doubles updated/compatible via a default returning None).
+  doubles updated/compatible via a default returning None; keep the existing
+  no-attempts behavior for runs that have no suggestion either).
 - Keep dashboard templates visually consistent with existing before/after
   styles; no marketing-site changes.
 
@@ -358,7 +384,10 @@ CREATE INDEX idx_gepa_suggestions_run_id ON gepa_suggestions(run_id);
     `--run-id`, `--alpha`, `--min-holdout`, `--max-metric-calls` (maps into
     gepa kwargs), `--cost-weight`.
   - Writes the suggestion JSON and diff locally; if collector URL is set,
-    POSTs to `/v1/gepa-suggestions`.
+    POSTs attempts via the existing `/v1/gepa-attempts` poster
+    (`on_attempt_scored`) and the suggestion via `/v1/gepa-suggestions`, using
+    the same `run_id` so the dashboard has complete before/after evidence.
+    Persistence failures warn without losing local output.
   - Exit codes: `0` when status is `recommended`, `1` when status is
     `rejected` or `no_change` (valid run, no deployable suggestion), `2` for
     invalid input/harness errors (mirrors Hermes' fail-closed convention).
@@ -397,12 +426,17 @@ CREATE INDEX idx_gepa_suggestions_run_id ON gepa_suggestions(run_id);
     rejection;
   - unified diff headers/content and round-trip `to_dict`/`from_dict`;
   - split validation (overlap/leak, missing fields);
+  - `AdapterPredict` trace recording (with a fake trace list / settings) and
+    an installed-dspy no-LLM probe that its trace entry is visible to a
+    predictor-signature lookup like `DspyAdapter.make_reflective_dataset`;
   - `PromptSuggestionPipeline` with mocked `dspy.GEPA` / fake student and
     fake adapter: `no_change` when seed retained; `recommended` on significant
     held-out improvement; `rejected` on constraint violation, negative delta,
     or insufficient significance; holdout never passed to optimizer; seed and
     candidate holdout evaluations use no-trace config; traces collected into
-    attempts (with a fake traced adapter) and rationale includes evidence.
+    attempts (with a fake traced adapter) and rationale includes evidence;
+    metrics/rationale match the selected optimized prompt when another
+    candidate has a higher attempt mean score.
 - `tests/unit/test_gepa_feedback.py` / `test_gepa_bridge.py`: feedback field
   recorded, existing behavior unchanged.
 - `tests/unit/server/test_gepa_route.py`, `test_store.py`: migration 0005,
@@ -410,6 +444,7 @@ CREATE INDEX idx_gepa_suggestions_run_id ON gepa_suggestions(run_id);
   + 404 + validation + auth.
 - `tests/unit/dashboard/test_before_after.py`: renders suggestion panel for
   recommended/rejected/no_change, diff escaping, gate reasons, holdout stats;
+  suggestion-only run (suggestions without attempts) shows panel with note;
   no suggestion preserves current page.
 - `tests/unit/test_cli.py` / `tests/unit/test_gepa_suggestions.py`: CLI
   harness loading, output JSON/diff writing, collector POST mocked, exit codes
