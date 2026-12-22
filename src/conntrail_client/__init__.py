@@ -69,6 +69,14 @@ class CollectorClient:
         response.raise_for_status()
         return response.json()
 
+    async def get_gepa_suggestions(self, run_id: str) -> dict[str, Any] | None:
+        """GET /v1/gepa-suggestions?run_id=.... Returns None on 404 (unknown run)."""
+        response = await self._get("/v1/gepa-suggestions", run_id=run_id)
+        if response.status_code == 404:
+            return None
+        response.raise_for_status()
+        return response.json()
+
     async def get_cost_summary(self, **params: Any) -> dict[str, Any]:
         """GET /v1/cost-summary — per-node aggregated cost telemetry."""
         response = await self._get("/v1/cost-summary", **params)

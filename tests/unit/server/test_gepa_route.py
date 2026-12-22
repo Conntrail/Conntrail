@@ -118,3 +118,90 @@ def test_attempt_without_cost_fields_defaults_to_none(client):
     assert attempt["token_usage"] is None
     assert attempt["cost_usd"] is None
     assert attempt["latency_ms"] is None
+
+
+# ---------------------------------------------------------------------------
+# GEPA suggestions
+# ---------------------------------------------------------------------------
+
+
+def _suggestion_payload(*, run_id="run-1", suggestion_id="s-1", status="recommended"):
+    return {
+        "suggestion_id": suggestion_id,
+        "run_id": run_id,
+        "target_name": "policy.instructions",
+        "baseline_prompt": "old prompt",
+        "suggested_prompt": "new prompt",
+        "diff": "--- current/policy.instructions\n+++ suggested/policy.instructions\n-old prompt\n+new prompt",
+        "status": status,
+        "rationale": "Holdout improved.",
+        "metrics": {"seed": {"attempts": 1}, "candidate": {"attempts": 2}},
+        "constraints": {"settings": {"max_chars": 100}, "violations": []},
+        "holdout": {"n": 5, "delta": 0.5, "p_value": 0.03125},
+        "gate": {"passed": status == "recommended", "reasons": []},
+        "created_at": "2026-12-22T00:00:00+00:00",
+    }
+
+
+def test_post_suggestion_returns_201_and_round_trips(client):
+    payload = _suggestion_payload()
+    resp = client.post("/v1/gepa-suggestions", json=payload)
+    assert resp.status_code == 201
+    assert resp.json() == {"suggestion_id": "s-1"}
+
+    fetched = client.get("/v1/gepa-suggestions", params={"run_id": "run-1"})
+    assert fetched.status_code == 200
+    body = fetched.json()
+    assert body["run_id"] == "run-1"
+    assert len(body["suggestions"]) == 1
+    suggestion = body["suggestions"][0]
+    assert suggestion["suggestion_id"] == "s-1"
+    assert suggestion["target_name"] == "policy.instructions"
+    assert suggestion["status"] == "recommended"
+    assert suggestion["metrics"] == payload["metrics"]
+    assert suggestion["constraints"] == payload["constraints"]
+    assert suggestion["holdout"] == payload["holdout"]
+    assert suggestion["gate"] == payload["gate"]
+    assert suggestion["created_at"] == payload["created_at"]
+
+
+def test_get_suggestions_filters_by_run_id(client):
+    client.post("/v1/gepa-suggestions", json=_suggestion_payload(run_id="run-a", suggestion_id="s-a"))
+    client.post("/v1/gepa-suggestions", json=_suggestion_payload(run_id="run-b", suggestion_id="s-b"))
+    resp = client.get("/v1/gepa-suggestions", params={"run_id": "run-a"})
+    assert [s["suggestion_id"] for s in resp.json()["suggestions"]] == ["s-a"]
+
+
+def test_get_suggestions_unknown_run_returns_404(client):
+    resp = client.get("/v1/gepa-suggestions", params={"run_id": "nope"})
+    assert resp.status_code == 404
+
+
+def test_post_suggestion_rejects_invalid_status(client):
+    resp = client.post(
+        "/v1/gepa-suggestions", json=_suggestion_payload(status="maybe")
+    )
+    assert resp.status_code == 422
+
+
+def test_reposting_suggestion_updates_in_place(client):
+    client.post("/v1/gepa-suggestions", json=_suggestion_payload(status="rejected"))
+    resp = client.post("/v1/gepa-suggestions", json=_suggestion_payload(status="recommended"))
+    assert resp.status_code == 201
+    body = client.get("/v1/gepa-suggestions", params={"run_id": "run-1"}).json()
+    assert len(body["suggestions"]) == 1
+    assert body["suggestions"][0]["status"] == "recommended"
+
+
+def test_suggestions_require_api_key_when_enabled(tmp_path, monkeypatch):
+    monkeypatch.setenv("COLLECTOR_API_KEY", "secret-123")
+    app = create_app(tmp_path / "traces.sqlite3")
+    with TestClient(app) as auth_client:
+        payload = _suggestion_payload()
+        assert auth_client.post("/v1/gepa-suggestions", json=payload).status_code == 401
+        assert auth_client.get("/v1/gepa-suggestions", params={"run_id": "run-1"}).status_code == 401
+        headers = {"X-API-Key": "secret-123"}
+        assert auth_client.post("/v1/gepa-suggestions", json=payload, headers=headers).status_code == 201
+        assert auth_client.get(
+            "/v1/gepa-suggestions", params={"run_id": "run-1"}, headers=headers
+        ).status_code == 200

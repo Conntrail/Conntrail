@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +55,24 @@ _GEPA_COLUMNS = (
 )
 
 _GEPA_JSON_COLUMNS = {"traces", "token_usage"}
+
+_GEPA_SUGGESTION_COLUMNS = (
+    "suggestion_id",
+    "run_id",
+    "target_name",
+    "baseline_prompt",
+    "suggested_prompt",
+    "diff",
+    "status",
+    "rationale",
+    "metrics",
+    "constraints",
+    "holdout",
+    "gate",
+    "created_at",
+)
+
+_GEPA_SUGGESTION_JSON_COLUMNS = {"metrics", "constraints", "holdout", "gate"}
 
 
 class TraceStore:
@@ -171,6 +190,43 @@ class TraceStore:
     def _gepa_row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
         data = dict(row)
         for col in _GEPA_JSON_COLUMNS:
+            if data.get(col) is not None:
+                data[col] = json.loads(data[col])
+        return data
+
+    # -- GEPA suggestions ----------------------------------------------------
+
+    def insert_gepa_suggestion(self, record: dict[str, Any]) -> str:
+        """Upsert a PromptSuggestion-shaped payload. Returns suggestion_id."""
+        row = {col: record.get(col) for col in _GEPA_SUGGESTION_COLUMNS}
+        if not row.get("created_at"):
+            row["created_at"] = datetime.now(UTC).isoformat()
+        for col in _GEPA_SUGGESTION_JSON_COLUMNS:
+            row[col] = json.dumps(row[col])
+        cols = ", ".join(_GEPA_SUGGESTION_COLUMNS)
+        placeholders = ", ".join(f":{c}" for c in _GEPA_SUGGESTION_COLUMNS)
+        updates = ", ".join(
+            f"{c} = excluded.{c}" for c in _GEPA_SUGGESTION_COLUMNS if c != "suggestion_id"
+        )
+        with self._conn:
+            self._conn.execute(
+                f"INSERT INTO gepa_suggestions ({cols}) VALUES ({placeholders}) "
+                f"ON CONFLICT(suggestion_id) DO UPDATE SET {updates}",
+                row,
+            )
+        return row["suggestion_id"]
+
+    def list_gepa_suggestions(self, run_id: str) -> list[dict[str, Any]]:
+        """List all suggestions for a run, in insertion order."""
+        cur = self._conn.execute(
+            "SELECT * FROM gepa_suggestions WHERE run_id = ? ORDER BY rowid ASC", (run_id,)
+        )
+        return [self._gepa_suggestion_row_to_dict(row) for row in cur.fetchall()]
+
+    @staticmethod
+    def _gepa_suggestion_row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
+        data = dict(row)
+        for col in _GEPA_SUGGESTION_JSON_COLUMNS:
             if data.get(col) is not None:
                 data[col] = json.loads(data[col])
         return data

@@ -417,3 +417,73 @@ def test_cost_summary_aggregates_per_node(store):
     assert shared["h1"]["node_ids"] == ["other_node", "router"]
     assert shared["h1"]["occurrences"] == 3
     assert "h2" not in shared
+
+
+# ---------------------------------------------------------------------------
+# GEPA suggestions (prompt-improvement recommendations)
+# ---------------------------------------------------------------------------
+
+
+def _make_gepa_suggestion(
+    *,
+    suggestion_id="s-1",
+    run_id="run-1",
+    status="recommended",
+    created_at=None,
+):
+    payload = {
+        "suggestion_id": suggestion_id,
+        "run_id": run_id,
+        "target_name": "policy.instructions",
+        "baseline_prompt": "old prompt",
+        "suggested_prompt": "new prompt",
+        "diff": "--- current/policy.instructions\n+++ suggested/policy.instructions\n-old prompt\n+new prompt",
+        "status": status,
+        "rationale": "Holdout improved.",
+        "metrics": {"seed": {"attempts": 1}, "candidate": {"attempts": 2}},
+        "constraints": {"settings": {"max_chars": 100}, "violations": []},
+        "holdout": {"n": 5, "delta": 0.5, "p_value": 0.03125},
+        "gate": {"passed": status == "recommended", "reasons": []},
+    }
+    if created_at is not None:
+        payload["created_at"] = created_at
+    return payload
+
+
+def test_insert_gepa_suggestion_round_trips_json_and_created_at(store):
+    payload = _make_gepa_suggestion()
+    assert store.insert_gepa_suggestion(payload) == "s-1"
+    rows = store.list_gepa_suggestions("run-1")
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["suggestion_id"] == "s-1"
+    assert row["target_name"] == "policy.instructions"
+    assert row["status"] == "recommended"
+    assert row["metrics"] == payload["metrics"]
+    assert row["constraints"] == payload["constraints"]
+    assert row["holdout"] == payload["holdout"]
+    assert row["gate"] == payload["gate"]
+    assert row["created_at"]
+
+
+def test_list_gepa_suggestions_filters_and_preserves_order(store):
+    store.insert_gepa_suggestion(_make_gepa_suggestion(suggestion_id="s-a", run_id="run-a"))
+    store.insert_gepa_suggestion(_make_gepa_suggestion(suggestion_id="s-1", run_id="run-b"))
+    store.insert_gepa_suggestion(_make_gepa_suggestion(suggestion_id="s-2", run_id="run-b"))
+    rows = store.list_gepa_suggestions("run-b")
+    assert [r["suggestion_id"] for r in rows] == ["s-1", "s-2"]
+
+
+def test_insert_gepa_suggestion_upserts_same_id(store):
+    store.insert_gepa_suggestion(_make_gepa_suggestion(status="rejected"))
+    update = _make_gepa_suggestion(status="recommended")
+    update["metrics"] = {"seed": {"attempts": 3}}
+    store.insert_gepa_suggestion(update)
+    rows = store.list_gepa_suggestions("run-1")
+    assert len(rows) == 1
+    assert rows[0]["status"] == "recommended"
+    assert rows[0]["metrics"] == {"seed": {"attempts": 3}}
+
+
+def test_list_gepa_suggestions_unknown_run_id_returns_empty(store):
+    assert store.list_gepa_suggestions("missing-run") == []

@@ -10,7 +10,7 @@ payload, not part of PromptAttemptRecord's own shape.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
@@ -66,6 +66,50 @@ class GepaAttemptListResponse(BaseModel):
     attempts: list[GepaAttemptOut]
 
 
+class GepaSuggestionIn(BaseModel):
+    suggestion_id: str
+    run_id: str
+    target_name: str
+    baseline_prompt: str
+    suggested_prompt: str
+    diff: str
+    status: Literal["recommended", "rejected", "no_change"]
+    rationale: str
+    metrics: dict[str, Any]
+    constraints: dict[str, Any]
+    holdout: dict[str, Any]
+    gate: dict[str, Any]
+    created_at: str | None = None
+
+    def to_store_dict(self) -> dict[str, Any]:
+        return self.model_dump()
+
+
+class GepaSuggestionIngestResponse(BaseModel):
+    suggestion_id: str
+
+
+class GepaSuggestionOut(BaseModel):
+    suggestion_id: str
+    run_id: str
+    target_name: str
+    baseline_prompt: str
+    suggested_prompt: str
+    diff: str
+    status: Literal["recommended", "rejected", "no_change"]
+    rationale: str
+    metrics: dict[str, Any]
+    constraints: dict[str, Any]
+    holdout: dict[str, Any]
+    gate: dict[str, Any]
+    created_at: str
+
+
+class GepaSuggestionListResponse(BaseModel):
+    run_id: str
+    suggestions: list[GepaSuggestionOut]
+
+
 @router.post("/v1/gepa-attempts", status_code=201, response_model=GepaAttemptIngestResponse)
 async def ingest_gepa_attempt(
     payload: GepaAttemptIn, request: Request
@@ -84,4 +128,29 @@ async def list_gepa_attempts(
     return GepaAttemptListResponse(
         run_id=run_id,
         attempts=[GepaAttemptOut(**row) for row in rows],
+    )
+
+
+@router.post(
+    "/v1/gepa-suggestions", status_code=201, response_model=GepaSuggestionIngestResponse
+)
+async def ingest_gepa_suggestion(
+    payload: GepaSuggestionIn, request: Request
+) -> GepaSuggestionIngestResponse:
+    suggestion_id = request.app.state.store.insert_gepa_suggestion(payload.to_store_dict())
+    return GepaSuggestionIngestResponse(suggestion_id=suggestion_id)
+
+
+@router.get("/v1/gepa-suggestions", response_model=GepaSuggestionListResponse)
+async def list_gepa_suggestions(
+    request: Request, run_id: str = Query(...)
+) -> GepaSuggestionListResponse:
+    rows = request.app.state.store.list_gepa_suggestions(run_id)
+    if not rows:
+        raise HTTPException(
+            status_code=404, detail=f"no suggestions found for run_id={run_id!r}"
+        )
+    return GepaSuggestionListResponse(
+        run_id=run_id,
+        suggestions=[GepaSuggestionOut(**row) for row in rows],
     )
