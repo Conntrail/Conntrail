@@ -465,3 +465,28 @@ class TestCorrectnessFeedback:
         feedback = fn(_Example(), pred, None, None, None).feedback
         assert "lamp arrived cracked" in feedback
         assert "expected answer is 'replacement'" in feedback
+
+
+# --- feedback capture on attempt records ---
+
+def test_feedback_fn_records_feedback_on_attempt():
+    attempt = _make_attempt([_make_trace(0.5, "boundary")], score=None)
+    fn = CPEFeedbackFunction(_FakeCollector([attempt]), task_metric_fn=lambda g, p: 0.75)
+    fn({}, {}, None, None, None)
+    assert attempt.feedback is not None
+    assert "CPE Analysis" in attempt.feedback
+
+
+def test_feedback_fn_hook_sees_populated_feedback():
+    attempt = _make_attempt([_make_trace(0.5, "boundary")], score=None)
+    received = []
+    fn = CPEFeedbackFunction(
+        _FakeCollector([attempt]),
+        task_metric_fn=lambda g, p: 0.75,
+        on_attempt_scored=received.append,
+    )
+    fn({}, {}, None, None, None)
+    assert len(received) == 1
+    assert received[0] is attempt
+    assert received[0].scalar_score == 0.75
+    assert received[0].feedback and "CPE Analysis" in received[0].feedback

@@ -238,8 +238,6 @@ class CPEFeedbackFunction:
             # scalar_score keeps the RAW task score; cost folding happens only
             # on the GEPA-facing return value below.
             latest.scalar_score = float(self._task_metric(gold, pred))
-            if self._on_attempt_scored is not None:
-                self._on_attempt_scored(latest)
             base_score = latest.scalar_score
         elif latest.scalar_score is not None:
             base_score = latest.scalar_score
@@ -254,6 +252,9 @@ class CPEFeedbackFunction:
             note = _correctness_note(gold, pred, self._output_field)
             if note:
                 feedback = f"{feedback}\n{note}"
+        latest.feedback = feedback
+        if self._task_metric is not None and self._on_attempt_scored is not None:
+            self._on_attempt_scored(latest)
         return self._result(score, feedback, attempt=latest)
 
     def _apply_cost_weight(

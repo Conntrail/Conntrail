@@ -152,3 +152,20 @@ def test_thread_safe_trace_collection():
     record = collector.end_attempt()
     assert not errors
     assert len(record.traces) == 20
+
+
+# --- abort_attempt ---
+
+def test_abort_attempt_discards_current_without_completing():
+    collector = TraceCollector()
+    collector.begin_attempt("bad prompt")
+    collector.abort_attempt()
+    assert collector.all_attempts == []
+    with pytest.raises(RuntimeError):
+        collector.end_attempt()
+
+
+def test_abort_attempt_without_begin_raises():
+    collector = TraceCollector()
+    with pytest.raises(RuntimeError, match="abort_attempt"):
+        collector.abort_attempt()

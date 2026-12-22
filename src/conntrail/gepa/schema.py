@@ -22,6 +22,7 @@ class PromptAttemptRecord:
     token_usage: dict[str, int] | None = None
     cost_usd: float | None = None
     latency_ms: float | None = None
+    feedback: str | None = None
 
     @property
     def mean_entropy(self) -> float | None:

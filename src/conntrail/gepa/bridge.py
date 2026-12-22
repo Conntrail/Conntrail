@@ -72,6 +72,13 @@ class TraceCollector:
             self._current = None
         return completed
 
+    def abort_attempt(self) -> None:
+        """Discard the active attempt without recording it (e.g. adapter failed)."""
+        with self._lock:
+            if self._current is None:
+                raise RuntimeError("abort_attempt called without a matching begin_attempt")
+            self._current = None
+
     @property
     def all_attempts(self) -> list[PromptAttemptRecord]:
         with self._lock:
