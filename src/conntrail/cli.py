@@ -6,7 +6,9 @@ Subcommands:
                harness (used to build the static website demo).
     gate       Fail (non-zero exit) when a captured fixture bundle contains a
                routing decision above an entropy threshold — a CI primitive.
-    report     Generate a report from collector data (not yet implemented).
+    suggest    Run GEPA against a prompt target and emit a reviewable
+               prompt-improvement suggestion (JSON + unified diff).
+    report     Generate a report from collector data (cost audit).
 
 The CLI is deliberately dependency-light so it can run inside CI and in the
 static-site build without pulling the server or dashboard extras.
@@ -15,11 +17,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
+import uuid
 from pathlib import Path
+
+import httpx
 
 from conntrail.fixtures import load_fixture_bundle, load_harness, write_fixture_bundle
 from conntrail.record import TraceRecord
+
+logger = logging.getLogger("conntrail.cli")
 
 _STABILITY_LABELS = ("confident", "boundary", "fragile")
 
@@ -188,6 +196,104 @@ def _summarize_records(records: list[dict]) -> dict:
     return {"nodes": list(nodes.values()), "shared_prompt_blocks": blocks[:20]}
 
 
+def _post_json_with_warning(
+    url: str, payload: dict, headers: dict[str, str], kind: str
+) -> None:
+    try:
+        response = httpx.post(url, json=payload, headers=headers, timeout=10.0)
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        logger.warning("conntrail: failed to persist gepa %s: %s", kind, exc)
+
+
+def _cmd_suggest(args: argparse.Namespace) -> int:
+    try:
+        from conntrail.gepa import PromptSuggestionPipeline, SuggestionTask
+    except Exception as exc:  # noqa: BLE001 - missing optional dspy/gepa extra
+        print(f"conntrail suggest failed: {exc}", file=sys.stderr)
+        return 2
+
+    try:
+        harness = load_harness(args.harness)
+        task = harness()
+    except Exception as exc:  # noqa: BLE001 - harness/user code errors fail closed
+        print(f"conntrail suggest failed: {exc}", file=sys.stderr)
+        return 2
+    if not isinstance(task, SuggestionTask):
+        print(
+            "conntrail suggest failed: harness must return a SuggestionTask",
+            file=sys.stderr,
+        )
+        return 2
+
+    run_id = args.run_id or str(uuid.uuid4())
+    collector_url = args.collector_url.rstrip("/") if args.collector_url else None
+    headers = {"X-API-Key": args.collector_api_key} if args.collector_api_key else {}
+
+    def post_attempt(attempt) -> None:
+        if not collector_url:
+            return
+        payload = {
+            "run_id": run_id,
+            "attempt_id": attempt.attempt_id,
+            "prompt_candidate": attempt.prompt_candidate,
+            "scalar_score": attempt.scalar_score,
+            "traces": [t.to_dict() for t in attempt.traces],
+            "token_usage": attempt.token_usage,
+            "cost_usd": attempt.total_cost_usd,
+            "latency_ms": attempt.mean_latency_ms,
+        }
+        _post_json_with_warning(
+            f"{collector_url}/v1/gepa-attempts", payload, headers, "attempt"
+        )
+
+    alpha = args.alpha if args.alpha is not None else task.alpha
+    min_holdout = args.min_holdout if args.min_holdout is not None else task.min_holdout
+    cost_weight = args.cost_weight if args.cost_weight is not None else task.cost_weight
+    gepa_kwargs = dict(task.gepa_kwargs) if task.gepa_kwargs else None
+    if args.max_metric_calls is not None:
+        gepa_kwargs = dict(gepa_kwargs or {})
+        gepa_kwargs["max_metric_calls"] = args.max_metric_calls
+
+    try:
+        pipeline = PromptSuggestionPipeline(
+            target=task.target,
+            adapter=task.adapter,
+            trainset=task.trainset,
+            valset=task.valset,
+            holdout=task.holdout,
+            gepa_kwargs=gepa_kwargs,
+            base_conntrail_config=task.base_conntrail_config,
+            cost_weight=cost_weight,
+            alpha=alpha,
+            min_holdout=min_holdout,
+            run_id=run_id,
+            on_attempt_scored=post_attempt if collector_url else None,
+        )
+        suggestion = pipeline.run()
+    except Exception as exc:  # noqa: BLE001 - invalid task or pipeline failure
+        print(f"conntrail suggest failed: {exc}", file=sys.stderr)
+        return 2
+
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(suggestion.to_dict(), indent=2), encoding="utf-8")
+    diff_out = Path(args.diff_out)
+    diff_out.parent.mkdir(parents=True, exist_ok=True)
+    diff_out.write_text(suggestion.diff, encoding="utf-8")
+
+    if collector_url:
+        _post_json_with_warning(
+            f"{collector_url}/v1/gepa-suggestions",
+            suggestion.to_dict(),
+            headers,
+            "suggestion",
+        )
+
+    print(f"Suggestion status: {suggestion.status} (wrote {out} and {diff_out})")
+    return 0 if suggestion.status == "recommended" else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="conntrail", description="Conntrail CLI")
     parser.add_argument("--version", action="version", version="conntrail 0.1.0")
@@ -218,6 +324,35 @@ def build_parser() -> argparse.ArgumentParser:
     )
     gate.add_argument("--json", action="store_true", help="emit a machine-readable summary")
     gate.set_defaults(func=_cmd_gate)
+
+    suggest = sub.add_parser(
+        "suggest", help="run GEPA against a prompt target and emit a suggestion"
+    )
+    suggest.add_argument(
+        "--harness",
+        required=True,
+        help="module:callable returning a SuggestionTask (configures LMs itself)",
+    )
+    suggest.add_argument(
+        "--out",
+        type=Path,
+        default=Path("conntrail-suggestion.json"),
+        help="where to write the suggestion JSON (default: conntrail-suggestion.json)",
+    )
+    suggest.add_argument(
+        "--diff-out",
+        type=Path,
+        default=Path("conntrail-suggestion.diff"),
+        help="where to write the unified diff (default: conntrail-suggestion.diff)",
+    )
+    suggest.add_argument("--collector-url", default=None)
+    suggest.add_argument("--collector-api-key", default=None)
+    suggest.add_argument("--run-id", default=None)
+    suggest.add_argument("--alpha", type=float, default=None)
+    suggest.add_argument("--min-holdout", type=int, default=None)
+    suggest.add_argument("--max-metric-calls", type=int, default=None)
+    suggest.add_argument("--cost-weight", type=float, default=None)
+    suggest.set_defaults(func=_cmd_suggest)
 
     report = sub.add_parser("report", help="generate a report (cost audit)")
     report.add_argument("--kind", choices=("cost", "ai-act"), default="cost")
