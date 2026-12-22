@@ -36,7 +36,7 @@ Four installable units, one repo:
 | `conntrail` | The SDK: `trace_node()` / `trace_graph()`, contrast generation, divergence analysis, `HttpExporter` | base (`langchain-core`, `pydantic`, `httpx`) |
 | `conntrail_server` | The collector: FastAPI ingest + query API over sqlite | `conntrail[server]` |
 | `conntrail_dashboard` | Trace explorer UI: FastAPI + Jinja2 + HTMX (no JS build step) | `conntrail[dashboard]` |
-| `conntrail.gepa` | CPE-GEPA optimizer: `dspy.GEPA` with entropy-guided feedback from Conntrail traces | `conntrail[gepa]` |
+| `conntrail.gepa` | CPE-GEPA optimizer and prompt-improvement suggestions: `dspy.GEPA` with entropy-guided feedback from Conntrail traces | `conntrail[gepa]` |
 
 ```
 your agent ──trace_node()──► TraceRecord ──HttpExporter──► collector (sqlite)
@@ -287,6 +287,40 @@ python examples/gepa/run_live.py --task policy --weak-seed --holdout 8 \
 
 Note: any accuracy delta this run prints is what *this run* measured. It has
 no relation to numbers from other codebases or bespoke loops.
+
+### Prompt-improvement suggestions (extension of the same path)
+
+`PromptSuggestionPipeline` / `suggest_prompt` extend the existing GEPA path
+with a reviewable suggestion for one prompt target. A `PromptTarget` holds the
+baseline instructions and optional constraints (`max_chars`, `max_growth`,
+`protected` literal phrases); a `PromptAdapter` runs your existing agent with
+candidate instructions and receives the pipeline's `ConntrailConfig` so traces
+flow into the same CPE feedback. The pipeline reuses `CPEGEPAOptimizer` and
+`dspy.GEPA`, then checks the GEPA-selected prompt against a frozen holdout
+split that is never passed to the optimizer: a suggestion is `recommended`
+only when the prompt changed, constraints pass, the mean holdout score
+improves, a paired sign-flip permutation test reaches `p < alpha` (default
+0.05), and there are at least `min_holdout` (default 5) cases. Otherwise it is
+`rejected` or `no_change`. The `PromptSuggestion` artifact contains the
+candidate prompt, unified diff, deterministic evidence-based rationale,
+before/after attempt metrics, constraint results and gate details. It never
+writes the target file or auto-applies changes.
+
+The example harness wires the policy task's prompt file through a
+`PolicyPromptAdapter`; run it with the CLI (exit codes: 0 recommended, 1
+rejected/no_change, 2 invalid input or error):
+
+```bash
+conntrail suggest --harness examples.gepa.suggest_policy:build_task \
+    --out conntrail-suggestion.json --diff-out conntrail-suggestion.diff \
+    --collector-url http://localhost:8000
+```
+
+With `--collector-url`, attempts POST to `/v1/gepa-attempts` and the
+suggestion POSTs to `/v1/gepa-suggestions` under the same `run_id`; the
+dashboard's `/before-after` page shows a Suggested improvement panel above the
+seed/best cards (and still renders suggestion-only runs). `examples/gepa/run_live.py`
+remains unchanged for the raw optimization path.
 
 ## Testing
 

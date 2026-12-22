@@ -9,9 +9,9 @@ run of this plan (see §6).
 
 | Layer | Command | What it covers |
 |---|---|---|
-| Pure unit | `pytest tests/unit -m "not integration"` (~3 s, no LLM) | parsing edge cases, entropy math, interceptor behavior (incl. F6's record-and-re-raise), store/CRUD, classifier, auth gate, HttpExporter retry logic, dashboard routes vs a mocked collector, GEPA modules with `dspy` mocked, cost telemetry (usage extraction from Anthropic/OpenAI metadata shapes, price table + overrides, the LangChain callback capture — incl. an end-to-end test through a real fake chat model — cost findings, cost-summary aggregation) |
+| Pure unit | `pytest tests/unit -m "not integration"` (~3 s, no LLM) | parsing edge cases, entropy math, interceptor behavior (incl. F6's record-and-re-raise), store/CRUD, classifier, auth gate, HttpExporter retry logic, dashboard routes vs a mocked collector, GEPA modules with `dspy` mocked (plus a real-dspy adapter-trace probe), GEPA suggestion primitives/pipeline gate, suggestion store/routes/client, dashboard suggestion panel, `conntrail suggest` CLI, cost telemetry (usage extraction from Anthropic/OpenAI metadata shapes, price table + overrides, the LangChain callback capture — incl. an end-to-end test through a real fake chat model — cost findings, cost-summary aggregation) |
 | Live contrast (optional, F3) | `pytest tests/unit/test_contrast.py -m integration` | `ContrastGenerator.generate()` against a real LLM on fixture inputs |
-| Integration | `pytest tests/integration -m "integration or slow"` | F7: `trace_graph` doesn't alter graph output with a live pipeline; T6: full `trace_node → HttpExporter → uvicorn collector → sqlite → query API` round trip (happy + error paths); G2: a real small `CPEGEPAOptimizer.compile()` producing ≥2 attempts with real traces |
+| Integration | `pytest tests/integration -m "integration or slow"` | F7: `trace_graph` doesn't alter graph output with a live pipeline; T6: full `trace_node → HttpExporter → uvicorn collector → sqlite → query API` round trip (happy + error paths); G2: a real small `CPEGEPAOptimizer.compile()` producing ≥2 attempts with real traces; suggestion live run (skips without keys) |
 | Lint | `ruff check .` | style + import hygiene |
 
 Markers: `integration` (needs a live LLM), `slow` (> 10 s). Both are registered
@@ -75,6 +75,27 @@ printed (not `None` — `None` means contrast generation failed, usually a
 missing/unreachable contrast model), attempts queryable via
 `GET /v1/gepa-attempts?run_id=...`. Report the measured accuracy delta as
 what this run measured — never the old repo's "+10%" figure.
+
+**3.2b GEPA prompt suggestion + collector/dashboard (suggestions)** — with
+the collector running and model keys/rig configured, run the example harness:
+
+```bash
+conntrail suggest --harness examples.gepa.suggest_policy:build_task \
+  --out /tmp/conntrail-suggestion.json --diff-out /tmp/conntrail-suggestion.diff \
+  --collector-url http://127.0.0.1:8000 --run-id demo-suggest \
+  --max-metric-calls 8
+```
+
+Expect: exit 0 for `recommended` (or 1 for `rejected`/`no_change`; 2 only for
+invalid input/harness/pipeline errors), JSON + diff written locally, and
+`examples/gepa/policy_prompt.txt` unchanged (`git diff` empty — suggestions
+never auto-apply). Query `GET /v1/gepa-suggestions?run_id=demo-suggest` and
+load `/before-after?run_id=demo-suggest` in the dashboard: the Suggested
+improvement panel shows status, target, escaped diff, rationale, holdout
+metrics/p-value and gate/constraint details; a suggestion-only run shows the
+panel with a note instead of the old no-recorded-attempts error. An
+unreachable collector logs a warning and still leaves the local JSON/diff in
+place.
 
 **3.3 Dashboard golden path (D1/D2)** — start the dashboard pointed at the
 collector; click/filter through: list → filter by stability/failure_category →
