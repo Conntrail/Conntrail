@@ -284,16 +284,37 @@ def _select_best(candidates: list[dict[str, Any]]) -> int:
 
 @router.get("/before-after", response_class=HTMLResponse)
 async def before_after(request: Request, run_id: str | None = None):
-    context: dict[str, Any] = {"run_id": run_id, "error": None, "seed": None, "best": None}
+    context: dict[str, Any] = {
+        "run_id": run_id,
+        "error": None,
+        "seed": None,
+        "best": None,
+        "suggestions": [],
+        "suggestion_only": False,
+    }
 
     if run_id:
-        data = await _collector(request).get_gepa_attempts(run_id)
-        if data is None:
+        collector = _collector(request)
+        data = await collector.get_gepa_attempts(run_id)
+        suggestions_data = None
+        suggestions_getter = getattr(collector, "get_gepa_suggestions", None)
+        if suggestions_getter is not None:
+            suggestions_data = await suggestions_getter(run_id)
+        suggestions = (
+            suggestions_data.get("suggestions", [])
+            if isinstance(suggestions_data, dict)
+            else []
+        )
+        context["suggestions"] = suggestions
+        attempts = data.get("attempts") if isinstance(data, dict) else None
+
+        if data is None and not suggestions:
             context["error"] = f"No GEPA run found with run_id={run_id!r}."
-        elif not data["attempts"]:
+        elif not attempts and not suggestions:
             context["error"] = "This run has no recorded attempts."
+        elif not attempts:
+            context["suggestion_only"] = True
         else:
-            attempts = data["attempts"]
             candidates = [_candidate_summary(g) for g in _group_candidates(attempts)]
             best_index = _select_best(candidates)
             candidates[0]["is_seed"] = True

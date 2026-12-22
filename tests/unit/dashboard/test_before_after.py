@@ -20,8 +20,13 @@ from conntrail_dashboard.app import create_app
 class FakeCollectorClient:
     """Test double standing in for CollectorClient — no real HTTP calls."""
 
-    def __init__(self, gepa_runs: dict[str, dict[str, Any]] | None = None) -> None:
+    def __init__(
+        self,
+        gepa_runs: dict[str, dict[str, Any]] | None = None,
+        suggestions: dict[str, dict[str, Any]] | None = None,
+    ) -> None:
         self.gepa_runs = gepa_runs or {}
+        self.suggestions = suggestions or {}
 
     async def list_traces(self, **params):  # pragma: no cover - unused by this page
         return {"traces": [], "limit": 50, "offset": 0}
@@ -31,6 +36,9 @@ class FakeCollectorClient:
 
     async def get_gepa_attempts(self, run_id: str) -> dict[str, Any] | None:
         return self.gepa_runs.get(run_id)
+
+    async def get_gepa_suggestions(self, run_id: str) -> dict[str, Any] | None:
+        return self.suggestions.get(run_id)
 
 
 def _trace(entropy: float, stability: str, attribution: str) -> dict[str, Any]:
@@ -77,8 +85,8 @@ def _attempt(
 
 @pytest.fixture
 def client_with():
-    def _make(gepa_runs=None):
-        collector = FakeCollectorClient(gepa_runs)
+    def _make(gepa_runs=None, suggestions=None):
+        collector = FakeCollectorClient(gepa_runs, suggestions)
         app = create_app(collector_client=collector)
         return TestClient(app), collector
 
@@ -375,3 +383,128 @@ def test_route_averages_a_candidates_repeated_attempts(client_with):
     body = client.get("/before-after", params={"run_id": "run-1"}).text
     assert "candidate b" in body
     assert "kept the seed prompt" not in body  # candidate b (0.5) beats the seed (0.0)
+
+
+# ---------------------------------------------------------------------------
+# GEPA prompt suggestions
+# ---------------------------------------------------------------------------
+
+
+def _suggestion(
+    *,
+    status: str = "recommended",
+    diff: str = "--- current/policy.instructions\n+++ suggested/policy.instructions\n-Old line\n+New line",
+    rationale: str = "Holdout improved with fewer fragile decisions.",
+    reasons: list[str] | None = None,
+    violations: list[str] | None = None,
+    target_name: str = "policy.instructions",
+):
+    return {
+        "suggestion_id": "s-1",
+        "run_id": "run-1",
+        "target_name": target_name,
+        "baseline_prompt": "Old line",
+        "suggested_prompt": "New line",
+        "diff": diff,
+        "status": status,
+        "rationale": rationale,
+        "metrics": {
+            "seed": {"attempts": 1, "mean_entropy": 0.8, "mean_cost_usd": 0.002},
+            "candidate": {"attempts": 2, "mean_entropy": 0.2, "mean_cost_usd": 0.001},
+        },
+        "constraints": {
+            "settings": {"max_chars": 100, "max_growth": 0.5, "protected": []},
+            "violations": violations or [],
+        },
+        "holdout": {
+            "n": 5,
+            "baseline_mean": 0.4,
+            "candidate_mean": 0.9,
+            "delta": 0.5,
+            "p_value": 0.03125,
+            "alpha": 0.05,
+            "min_holdout": 5,
+            "baseline_errors": 0,
+            "candidate_errors": 0,
+        },
+        "gate": {"passed": status == "recommended", "reasons": reasons or []},
+        "created_at": "2026-12-22T00:00:00+00:00",
+    }
+
+
+def _run_with_attempts():
+    return {
+        "run_id": "run-1",
+        "attempts": [
+            _attempt("a0", "Original prompt.", 0.0, [_trace(0.9, "fragile", "semantic intensity")]),
+            _attempt("a1", "Optimized prompt.", 1.0, [_trace(0.1, "confident", "surface form")]),
+        ],
+    }
+
+
+def test_renders_recommended_suggestion_panel(client_with):
+    client, _ = client_with(
+        {"run-1": _run_with_attempts()},
+        {"run-1": {"run_id": "run-1", "suggestions": [_suggestion()]}},
+    )
+    resp = client.get("/before-after", params={"run_id": "run-1"})
+    assert resp.status_code == 200
+    body = resp.text
+    assert "Suggested improvement" in body
+    assert "recommended" in body
+    assert "policy.instructions" in body
+    assert "-Old line" in body
+    assert "+New line" in body
+    assert "Holdout improved with fewer fragile decisions." in body
+    assert "p=" in body
+    assert "0.0312" in body
+    assert "Original prompt." in body
+    assert "Optimized prompt." in body
+
+
+def test_renders_rejected_and_no_change_suggestions(client_with):
+    rejected = _suggestion(
+        status="rejected",
+        reasons=["not significant: p=0.5000 >= alpha=0.05"],
+    )
+    rejected["suggestion_id"] = "s-rejected"
+    no_change = _suggestion(status="no_change", diff="", rationale="Seed kept.")
+    no_change["suggestion_id"] = "s-no-change"
+    client, _ = client_with(
+        {"run-1": _run_with_attempts()},
+        {"run-1": {"run_id": "run-1", "suggestions": [rejected, no_change]}},
+    )
+    resp = client.get("/before-after", params={"run_id": "run-1"})
+    body = resp.text
+    assert "rejected" in body
+    assert "not significant" in body
+    assert "no_change" in body
+    assert "Seed kept." in body
+
+
+def test_suggestion_only_run_shows_panel_and_note(client_with):
+    client, _ = client_with(
+        {"run-1": {"run_id": "run-1", "attempts": []}},
+        {"run-1": {"run_id": "run-1", "suggestions": [_suggestion()]}},
+    )
+    resp = client.get("/before-after", params={"run_id": "run-1"})
+    assert resp.status_code == 200
+    body = resp.text
+    assert "Suggested improvement" in body
+    assert "No attempt records were persisted" in body
+    assert "This run has no recorded attempts." not in body
+
+
+def test_suggestion_html_escapes_diff_and_rationale(client_with):
+    evil = "<script>alert(1)</script>"
+    suggestion = _suggestion(
+        diff=f"--- current/policy.instructions\n+++ suggested/policy.instructions\n-{evil}\n+{evil}",
+        rationale=f"Rationale {evil}",
+    )
+    client, _ = client_with(
+        {"run-1": _run_with_attempts()},
+        {"run-1": {"run_id": "run-1", "suggestions": [suggestion]}},
+    )
+    body = client.get("/before-after", params={"run_id": "run-1"}).text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in body
+    assert "<script>alert(1)</script>" not in body

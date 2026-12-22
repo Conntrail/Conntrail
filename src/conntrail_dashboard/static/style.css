@@ -206,3 +206,40 @@ pre {
 }
 
 .cost-findings em { color: var(--muted, #666); }
+
+/* GEPA prompt-improvement suggestions */
+.suggestion-panel { margin: 1rem 0 1.5rem; }
+.suggestion-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.suggestion-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.suggestion-status {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.suggestion-recommended .suggestion-status { border-color: #15803d; color: #15803d; }
+.suggestion-rejected .suggestion-status { border-color: #b91c1c; color: #b91c1c; }
+.suggestion-no_change .suggestion-status { color: var(--muted); }
+.suggestion-meta { color: var(--muted); font-size: 0.85rem; }
+.suggestion-diff {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 20rem;
+  overflow-y: auto;
+}
+.suggestion-rationale { white-space: pre-wrap; }

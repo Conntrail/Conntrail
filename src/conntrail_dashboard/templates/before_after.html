@@ -13,7 +13,57 @@ prompt candidate the optimizer scored — including the accuracy / cost trade-of
 
 {% if error %}
 <p class="empty">{{ error }}</p>
-{% elif seed and best %}
+{% else %}
+{% if suggestions %}
+<section class="suggestion-panel">
+  <h2>Suggested improvement</h2>
+  {% if suggestion_only %}
+  <p class="empty">No attempt records were persisted for this run; showing the suggestion only.</p>
+  {% endif %}
+  {% for s in suggestions %}
+  <article class="suggestion-card suggestion-{{ s.status }}">
+    <div class="suggestion-head">
+      <span class="suggestion-status">{{ s.status }}</span>
+      <strong>{{ s.target_name }}</strong>
+      <span class="suggestion-meta">run <code>{{ s.run_id }}</code> &middot; {{ s.created_at }}</span>
+    </div>
+    {% if s.diff %}
+    <pre class="prompt-preview suggestion-diff">{{ s.diff }}</pre>
+    {% endif %}
+    <p class="suggestion-rationale">{{ s.rationale }}</p>
+    {% set h = s.holdout %}
+    <dl class="trace-meta suggestion-meta">
+      <dt>Holdout</dt>
+      <dd>n={{ h.get("n") }}, seed {{ "%.3f"|format(h.get("baseline_mean")) }} to candidate
+        {{ "%.3f"|format(h.get("candidate_mean")) }}, delta {{ "%+.3f"|format(h.get("delta")) }},
+        p={{ "%.4f"|format(h.get("p_value")) }} (alpha {{ h.get("alpha") }})</dd>
+      {% if h.get("baseline_errors") or h.get("candidate_errors") %}
+      <dt>Holdout errors</dt>
+      <dd>seed {{ h.get("baseline_errors", 0) }}, candidate {{ h.get("candidate_errors", 0) }}</dd>
+      {% endif %}
+      <dt>Gate</dt>
+      <dd>{% if s.gate.passed %}passed{% else %}not passed{% endif %}{% if s.gate.reasons %}: {{ s.gate.reasons|join("; ") }}{% endif %}</dd>
+      {% if s.constraints.violations %}
+      <dt>Constraint violations</dt>
+      <dd>{{ s.constraints.violations|join("; ") }}</dd>
+      {% endif %}
+      {% set sm = s.metrics.get("seed") if s.metrics else none %}
+      {% set cm = s.metrics.get("candidate") if s.metrics else none %}
+      {% if sm %}
+      <dt>Seed attempt metrics</dt>
+      <dd>{{ sm.get("attempts", 0) }} attempt(s){% if sm.get("mean_entropy") is not none %}, mean entropy {{ "%.3f"|format(sm.get("mean_entropy")) }}{% endif %}{% if sm.get("mean_cost_usd") is not none %}, mean cost ${{ "%.4f"|format(sm.get("mean_cost_usd")) }}{% endif %}</dd>
+      {% endif %}
+      {% if cm %}
+      <dt>Suggested attempt metrics</dt>
+      <dd>{{ cm.get("attempts", 0) }} attempt(s){% if cm.get("mean_entropy") is not none %}, mean entropy {{ "%.3f"|format(cm.get("mean_entropy")) }}{% endif %}{% if cm.get("mean_cost_usd") is not none %}, mean cost ${{ "%.4f"|format(cm.get("mean_cost_usd")) }}{% endif %}</dd>
+      {% endif %}
+    </dl>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if seed and best %}
 <p class="subtitle">{{ num_attempts }} attempts across {{ num_candidates }} prompt candidate(s)
 for run <code>{{ run_id }}</code>.</p>
 
@@ -102,7 +152,8 @@ for run <code>{{ run_id }}</code>.</p>
     {% endfor %}
   </tbody>
 </table>
-{% else %}
+{% elif not suggestions %}
 <p class="empty">Enter a run_id above — copy it from run_live.py's "Persisting attempts to ..." log line or run summary JSON.</p>
+{% endif %}
 {% endif %}
 {% endblock %}
