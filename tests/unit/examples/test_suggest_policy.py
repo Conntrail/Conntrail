@@ -1,10 +1,14 @@
 """Lightweight tests for the policy prompt-suggestion example harness."""
 from __future__ import annotations
 
+from contextlib import contextmanager, nullcontext
+from types import SimpleNamespace
+
 import pytest
 
 pytest.importorskip("dspy")
 
+import examples.gepa.suggest_policy as suggest_policy  # noqa: E402
 from examples.gepa.policy_trainset import POLICY_TRAINSET  # noqa: E402
 from examples.gepa.suggest_policy import (  # noqa: E402
     PolicyPromptAdapter,
@@ -37,3 +41,48 @@ def test_adapter_metric_exact_match_with_normalization():
         {"resolution": "refund"}, {"resolution": "escalate"}
     ) == 0.0
     assert adapter.metric({"resolution": "refund"}, {}) == 0.0
+
+
+def test_policy_adapter_records_last_usage(monkeypatch):
+    from conntrail import ConntrailConfig
+
+    class FakeTracker:
+        def get_total_tokens(self):
+            return {
+                "local/test": {
+                    "prompt_tokens": 10,
+                    "completion_tokens": 2,
+                    "prompt_tokens_details": {"cached_tokens": 1},
+                }
+            }
+
+    @contextmanager
+    def fake_track_usage():
+        yield FakeTracker()
+
+    class FakePolicyRouter:
+        def __init__(self, *, instructions):
+            self.instructions = instructions
+
+        def __call__(self, *, case):
+            return SimpleNamespace(resolution="refund")
+
+    monkeypatch.setattr(suggest_policy, "PolicyRouter", FakePolicyRouter)
+    monkeypatch.setattr(suggest_policy.dspy, "context", lambda **kwargs: nullcontext())
+    monkeypatch.setattr(suggest_policy, "track_usage", fake_track_usage, raising=False)
+
+    adapter = PolicyPromptAdapter(lm=None)
+    assert adapter.last_usage is None
+    result = adapter.run(
+        "prompt",
+        {"case": "x"},
+        ConntrailConfig(sample_rate=0.0, capture_cost=False),
+    )
+    assert result == {"resolution": "refund"}
+    assert adapter.last_usage is not None
+    assert adapter.last_usage["input_tokens"] == 10
+    assert adapter.last_usage["output_tokens"] == 2
+    assert adapter.last_usage["cached_input_tokens"] == 1
+    assert adapter.last_usage["cost_usd"] == 0.0
+    assert isinstance(adapter.last_usage["latency_ms"], float)
+    assert adapter.last_usage["latency_ms"] >= 0.0

@@ -53,10 +53,18 @@ class PromptAdapter:
     example. ``run`` receives the ``ConntrailConfig`` so an instrumented agent
     can pass it to ``NodeInterceptor``/``trace_node`` and have traces captured
     by the suggestion run.
+
+    Adapters may optionally report rollout telemetry via ``last_usage`` after
+    each ``run`` call. The recognized keys are ``input_tokens``,
+    ``output_tokens``, ``cached_input_tokens``, ``cost_usd`` and
+    ``latency_ms`` (all optional). Adapters should reset it to ``None`` at the
+    start of ``run`` and set it only on success; the pipeline copies valid
+    numeric values onto the attempt record.
     """
 
     input_keys: tuple[str, ...]
     output_field: str
+    last_usage: dict[str, Any] | None = None
 
     def run(
         self, instructions: str, inputs: dict[str, Any], config: ConntrailConfig

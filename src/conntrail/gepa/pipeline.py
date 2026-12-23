@@ -1,9 +1,10 @@
 """Suggestion pipeline built on CPEGEPAOptimizer (dspy imported lazily)."""
 from __future__ import annotations
 
+import math
 import uuid
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
@@ -40,6 +41,38 @@ class SuggestionTask:
     min_holdout: int = 5
 
 
+def _finite_number(value: Any) -> int | float | None:
+    """Return a finite int/float (never bool) or None for invalid telemetry."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return value if math.isfinite(number) else None
+
+
+def _record_adapter_usage(attempt: PromptAttemptRecord, adapter: PromptAdapter) -> None:
+    """Copy optional adapter.last_usage telemetry onto a completed attempt."""
+    usage = getattr(adapter, "last_usage", None)
+    if not isinstance(usage, Mapping):
+        return
+    usage = dict(usage)
+    token_keys = ("input_tokens", "output_tokens", "cached_input_tokens")
+    token_values: dict[str, int] = {}
+    token_seen = False
+    for key in token_keys:
+        number = _finite_number(usage.get(key))
+        if number is not None:
+            token_seen = True
+            token_values[key] = int(number)
+    if token_seen:
+        attempt.token_usage = {key: token_values.get(key, 0) for key in token_keys}
+    cost = _finite_number(usage.get("cost_usd"))
+    if cost is not None:
+        attempt.cost_usd = float(cost)
+    latency = _finite_number(usage.get("latency_ms"))
+    if latency is not None:
+        attempt.latency_ms = float(latency)
+
+
 def make_adapter_student(
     adapter: PromptAdapter,
     collector: TraceCollector,
@@ -65,6 +98,7 @@ def make_adapter_student(
                 collector.abort_attempt()
                 raise
             attempt = collector.end_attempt()
+            _record_adapter_usage(attempt, adapter)
             prediction = dspy.Prediction(**output)
             prediction._conntrail_attempt_id = attempt.attempt_id
             trace = dspy.settings.trace

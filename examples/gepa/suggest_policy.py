@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import asyncio
 import os
+import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import dspy
+from dspy.utils.usage_tracker import track_usage
 
 from conntrail import ConntrailConfig
 from conntrail.gepa import PromptConstraints, PromptTarget, SuggestionTask
@@ -60,8 +62,10 @@ class PolicyPromptAdapter:
 
     def __init__(self, lm: Any) -> None:
         self.lm = lm
+        self.last_usage: dict[str, Any] | None = None
 
     def run(self, instructions: str, inputs: dict[str, Any], config: ConntrailConfig) -> dict:
+        self.last_usage = None
         async def decision(state: dict[str, Any]) -> dict[str, Any]:
             with dspy.context(lm=self.lm):
                 prediction = PolicyRouter(instructions=instructions)(case=state["case"])
@@ -74,7 +78,20 @@ class PolicyPromptAdapter:
             input_key="case",
             route_key="resolution",
         )
-        state = asyncio.run(interceptor({"case": inputs["case"]}))
+        from examples.gepa.run_live import _dspy_usage_cost, _dspy_usage_summary
+
+        started = time.perf_counter()
+        with track_usage() as tracker:
+            state = asyncio.run(interceptor({"case": inputs["case"]}))
+        summary = _dspy_usage_summary(tracker)
+        if summary is not None:
+            self.last_usage = {
+                "input_tokens": summary["input_tokens"],
+                "output_tokens": summary["output_tokens"],
+                "cached_input_tokens": summary["cached_input_tokens"],
+                "cost_usd": _dspy_usage_cost(tracker),
+                "latency_ms": (time.perf_counter() - started) * 1000,
+            }
         return {"resolution": state["resolution"]}
 
     def metric(self, gold: dict[str, Any], output: dict[str, Any]) -> float:

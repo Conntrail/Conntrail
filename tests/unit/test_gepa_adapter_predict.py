@@ -87,6 +87,67 @@ def test_adapter_predict_aborts_attempt_on_exception():
     assert len(collector.all_attempts) == 1
 
 
+def test_adapter_predict_stamps_valid_last_usage():
+    adapter = FakeAdapter()
+    adapter.last_usage = {
+        "input_tokens": 120,
+        "output_tokens": 15,
+        "cached_input_tokens": 40,
+        "cost_usd": 0.0012,
+        "latency_ms": 42.0,
+        "ignored": "x",
+    }
+    collector = TraceCollector()
+    config = collector.make_config(
+        ConntrailConfig(
+            sample_rate=1.0,
+            async_mode=False,
+            entropy_alert_threshold=0.0,
+            capture_cost=False,
+        )
+    )
+    student = make_adapter_student(adapter, collector, config, "baseline")
+    student(case="hello")
+    attempt = collector.all_attempts[0]
+    assert attempt.token_usage == {
+        "input_tokens": 120,
+        "output_tokens": 15,
+        "cached_input_tokens": 40,
+    }
+    assert attempt.cost_usd == 0.0012
+    assert attempt.latency_ms == 42.0
+
+
+def test_adapter_predict_ignores_malformed_last_usage():
+    adapter = FakeAdapter()
+    adapter.last_usage = {
+        "input_tokens": True,
+        "output_tokens": "bad",
+        "cost_usd": float("nan"),
+    }
+    collector = TraceCollector()
+    config = collector.make_config(ConntrailConfig(sample_rate=1.0, async_mode=False))
+    student = make_adapter_student(adapter, collector, config, "baseline")
+    student(case="hello")
+    attempt = collector.all_attempts[0]
+    assert attempt.token_usage is None
+    assert attempt.cost_usd is None
+    assert attempt.latency_ms is None
+
+
+def test_adapter_predict_stamps_cost_only_usage():
+    adapter = FakeAdapter()
+    adapter.last_usage = {"cost_usd": 0.5, "latency_ms": 12.0}
+    collector = TraceCollector()
+    config = collector.make_config(ConntrailConfig(sample_rate=1.0, async_mode=False))
+    student = make_adapter_student(adapter, collector, config, "baseline")
+    student(case="hello")
+    attempt = collector.all_attempts[0]
+    assert attempt.token_usage is None
+    assert attempt.cost_usd == 0.5
+    assert attempt.latency_ms == 12.0
+
+
 def test_trace_entry_builds_real_dspy_reflective_dataset():
     from types import SimpleNamespace
 

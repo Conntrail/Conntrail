@@ -539,3 +539,67 @@ def test_suggestion_task_and_convenience_wrapper(fake_dspy):
         holdout=task.holdout,
     )
     assert suggestion.status == "no_change"
+
+def test_pipeline_cost_weight_uses_adapter_last_usage(fake_dspy):
+    class CostAwareAdapter(FakeAdapter):
+        def run(self, instructions, inputs, config):
+            improved = "improved" in instructions
+            self.last_usage = (
+                {
+                    "input_tokens": 200,
+                    "output_tokens": 20,
+                    "cached_input_tokens": 0,
+                    "cost_usd": 0.002,
+                    "latency_ms": 10.0,
+                }
+                if improved
+                else {
+                    "input_tokens": 100,
+                    "output_tokens": 10,
+                    "cached_input_tokens": 0,
+                    "cost_usd": 0.001,
+                    "latency_ms": 8.0,
+                }
+            )
+            return super().run(instructions, inputs, config)
+
+        def metric(self, gold, output):
+            return 0.9 if output.get("resolution") == "refund" else 0.0
+
+    scores = []
+
+    def behavior(gepa, student, trainset, valset):
+        for phase, prompt in (("baseline", "baseline prompt"), ("candidate", "improved prompt")):
+            student.predictor.signature = student.predictor.signature.with_instructions(prompt)
+            for ex in trainset:
+                inputs = {k: getattr(ex, k) for k in ex._inputs}
+                pred = student(**inputs)
+                result = gepa.metric(ex, pred)
+                scores.append((phase, result.score, result.feedback))
+        return student
+
+    _install_gepa(fake_dspy, fake_dspy, behavior)
+    trainset, valset, holdout = _splits()
+    adapter = CostAwareAdapter(trace=True)
+    suggestion = PromptSuggestionPipeline(
+        target=_target(),
+        adapter=adapter,
+        trainset=trainset,
+        valset=valset,
+        holdout=holdout,
+        cost_weight=0.2,
+    ).run()
+
+    by_phase = {}
+    for phase, score, feedback in scores:
+        by_phase.setdefault(phase, []).append((score, feedback))
+    assert by_phase["baseline"][0][0] == pytest.approx(0.0)
+    assert by_phase["candidate"][0][0] == pytest.approx(0.7)
+    assert "200 in / 20 out tokens" in by_phase["candidate"][0][1]
+    assert "Cost guidance" in by_phase["candidate"][0][1]
+    assert suggestion.metrics["seed"]["total_input_tokens"] == 200
+    assert suggestion.metrics["seed"]["total_output_tokens"] == 20
+    assert suggestion.metrics["candidate"]["total_input_tokens"] == 400
+    assert suggestion.metrics["candidate"]["total_output_tokens"] == 40
+    assert suggestion.metrics["candidate"]["mean_cost_usd"] == pytest.approx(0.002)
+
