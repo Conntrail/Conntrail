@@ -169,9 +169,9 @@ python -m http.server 8080 --directory demo/site
 - The live demo is bring-your-own-key only: no server key, free trial, cache
   or daily cap. Keys are never stored or logged. Paid providers may charge the
   visitor's key for the 5 model calls per analysis; the page states this.
-- The improvement loop (CPE-GEPA) is **experimental** — one footer link
-  (`trials.html`), never in the pitch, pricing, or demo flow. The trials page
-  keeps the experimental label, links the tested repos, and defines `M1`–`M8`
+- The improvement loop (CPE-GEPA) is opt-in and human-reviewed — one footer
+  link (`trials.html`), never in the pitch, pricing, or demo flow. The trials
+  page keeps the opt-in label, links the tested repos, and defines `M1`–`M8`
   in Conntrail's context.
 - Self-hosted is available now; managed enterprise is labelled "in progress"
   and its planned features are marked "Planned".
