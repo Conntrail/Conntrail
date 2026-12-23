@@ -288,23 +288,30 @@ python examples/gepa/run_live.py --task policy --weak-seed --holdout 8 \
 Note: any accuracy delta this run prints is what *this run* measured. It has
 no relation to numbers from other codebases or bespoke loops.
 
-### Prompt-improvement suggestions (extension of the same path)
+### Prompt-improvement suggestions (supported, opt-in)
+
+**Support status:** supported opt-in path, human-reviewed. Suggestions are artifacts and never auto-applied. See [`docs/GEPA.md`](docs/GEPA.md) for the full support guide: providers, adapter `last_usage` telemetry, cost scoring, gate semantics, schema v1 + manifest, limitations, and troubleshooting.
 
 `PromptSuggestionPipeline` / `suggest_prompt` extend the existing GEPA path
 with a reviewable suggestion for one prompt target. A `PromptTarget` holds the
 baseline instructions and optional constraints (`max_chars`, `max_growth`,
 `protected` literal phrases); a `PromptAdapter` runs your existing agent with
 candidate instructions and receives the pipeline's `ConntrailConfig` so traces
-flow into the same CPE feedback. The pipeline reuses `CPEGEPAOptimizer` and
-`dspy.GEPA`, then checks the GEPA-selected prompt against a frozen holdout
+flow into the same CPE feedback. Adapters may optionally report rollout
+telemetry via `PromptAdapter.last_usage` (`input_tokens`, `output_tokens`,
+`cached_input_tokens`, `cost_usd`, `latency_ms`), which the pipeline stamps onto
+attempts so cost weighting works for non-LangChain agents. The pipeline reuses
+`CPEGEPAOptimizer` and `dspy.GEPA`, then checks the GEPA-selected prompt against a frozen holdout
 split that is never passed to the optimizer: a suggestion is `recommended`
 only when the prompt changed, constraints pass, the mean holdout score
 improves, a paired sign-flip permutation test reaches `p < alpha` (default
 0.05), and there are at least `min_holdout` (default 5) cases. Otherwise it is
 `rejected` or `no_change`. The `PromptSuggestion` artifact contains the
 candidate prompt, unified diff, deterministic evidence-based rationale,
-before/after attempt metrics, constraint results and gate details. It never
-writes the target file or auto-applies changes.
+before/after attempt metrics, constraint results, gate details, `schema_version`
+(`"1"`) and a deterministic `manifest` (split sizes/digests, gate/budget
+settings, reflection model). It never writes the target file or auto-applies
+changes.
 
 `conntrail[gepa]` requires DSPy 3.5+ and builds its LMs on DSPy's native
 `lm15` engine (`engine="lm15"`), so LiteLLM is not required for the built-in

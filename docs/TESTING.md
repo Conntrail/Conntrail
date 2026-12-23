@@ -9,13 +9,22 @@ run of this plan (see §6).
 
 | Layer | Command | What it covers |
 |---|---|---|
-| Pure unit | `pytest tests/unit -m "not integration"` (~3 s, no LLM) | parsing edge cases, entropy math, interceptor behavior (incl. F6's record-and-re-raise), store/CRUD, classifier, auth gate, HttpExporter retry logic, dashboard routes vs a mocked collector, GEPA modules with `dspy` mocked (plus a real-dspy adapter-trace probe), GEPA suggestion primitives/pipeline gate, suggestion store/routes/client, dashboard suggestion panel, `conntrail suggest` CLI, cost telemetry (usage extraction from Anthropic/OpenAI metadata shapes, price table + overrides, the LangChain callback capture — incl. an end-to-end test through a real fake chat model — cost findings, cost-summary aggregation) |
+| Pure unit | `pytest tests/unit -m "not integration"` (~3 s, no LLM) | parsing edge cases, entropy math, interceptor behavior (incl. F6's record-and-re-raise), store/CRUD, classifier, auth gate, HttpExporter retry logic, dashboard routes vs a mocked collector, GEPA modules with `dspy` mocked (plus a real-dspy adapter-trace probe), GEPA suggestion primitives/pipeline gate, adapter `last_usage`/cost scoring, schema v1 + manifest, suggestion store/routes/client, dashboard suggestion panel, `conntrail suggest` CLI, cost telemetry (usage extraction from Anthropic/OpenAI metadata shapes, price table + overrides, the LangChain callback capture — incl. an end-to-end test through a real fake chat model — cost findings, cost-summary aggregation), public API/lazy-import contract, scripted real-DSPy recommendation contract, artifact→collector→dashboard E2E |
 | Live contrast (optional, F3) | `pytest tests/unit/test_contrast.py -m integration` | `ContrastGenerator.generate()` against a real LLM on fixture inputs |
-| Integration | `pytest tests/integration -m "integration or slow"` | F7: `trace_graph` doesn't alter graph output with a live pipeline; T6: full `trace_node → HttpExporter → uvicorn collector → sqlite → query API` round trip (happy + error paths); G2: a real small `CPEGEPAOptimizer.compile()` producing ≥2 attempts with real traces; suggestion live run (skips without keys) |
+| Integration | `pytest tests/integration -m "integration or slow"` | F7: `trace_graph` doesn't alter graph output with a live pipeline; T6: full `trace_node → HttpExporter → uvicorn collector → sqlite → query API` round trip (happy + error paths); G2: a real small `CPEGEPAOptimizer.compile()` producing ≥2 attempts with real traces; suggestion live run (skips without keys; asserts prompt file unchanged + schema/manifest + gate consistency); provider smoke via `CONNTRAIL_GEPA_SMOKE_MODEL` |
 | Lint | `ruff check .` | style + import hygiene |
 
 Markers: `integration` (needs a live LLM), `slow` (> 10 s). Both are registered
 in `pyproject.toml` and `tests/conftest.py`.
+
+GEPA graduation contract tests:
+
+```bash
+pytest tests/unit/test_gepa_public_api.py tests/unit/test_gepa_contract_real_dspy.py \
+  tests/unit/test_gepa_e2e.py -q
+CONNTRAIL_GEPA_SMOKE_MODEL=openrouter/deepseek/deepseek-v4.1-flash \
+  pytest tests/integration/test_gepa_provider_smoke.py -m integration -q
+```
 
 ## 2. The live-LLM rig (cloud or local)
 
@@ -37,6 +46,8 @@ LOCAL_PASSWORD=...
 CONNTRAIL_CONTRAST_MODEL=local/unsloth/gemma-4-12b-it-GGUF
 CONNTRAIL_GEPA_STUDENT_MODEL=local/unsloth/gemma-4-12b-it-GGUF
 CONNTRAIL_GEPA_REFLECTION_MODEL=local/unsloth/gemma-4-12b-it-GGUF
+# Optional opt-in provider smoke (use any supported make_lm model string):
+CONNTRAIL_GEPA_SMOKE_MODEL=local/unsloth/gemma-4-12b-it-GGUF
 ```
 
 Notes for the Unsloth Studio rig specifically:
@@ -91,13 +102,15 @@ PYTHONPATH=. conntrail suggest --harness examples.gepa.suggest_policy:build_task
 Expect: exit 0 for `recommended` (or 1 for `rejected`/`no_change`; 2 only for
 invalid input/harness/pipeline errors), JSON + diff written locally, and
 `examples/gepa/policy_prompt.txt` unchanged (`git diff` empty — suggestions
-never auto-apply). Query `GET /v1/gepa-suggestions?run_id=demo-suggest` and
-load `/before-after?run_id=demo-suggest` in the dashboard: the Suggested
+never auto-apply). JSON includes `schema_version: "1"` and a `manifest`
+(split sizes/SHA-256 digests, gate, budget, reflection model). Query
+`GET /v1/gepa-suggestions?run_id=demo-suggest` and load
+`/before-after?run_id=demo-suggest` in the dashboard: the Suggested
 improvement panel shows status, target, escaped diff, rationale, holdout
-metrics/p-value and gate/constraint details; a suggestion-only run shows the
-panel with a note instead of the old no-recorded-attempts error. An
-unreachable collector logs a warning and still leaves the local JSON/diff in
-place.
+metrics/p-value, gate/constraint details, schema version and manifest; a
+suggestion-only run shows the panel with a note instead of the old
+no-recorded-attempts error. An unreachable collector logs a warning and still
+leaves the local JSON/diff in place.
 
 **3.3 Dashboard golden path (D1/D2)** — start the dashboard pointed at the
 collector; click/filter through: list → filter by stability/failure_category →
