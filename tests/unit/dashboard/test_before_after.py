@@ -24,9 +24,11 @@ class FakeCollectorClient:
         self,
         gepa_runs: dict[str, dict[str, Any]] | None = None,
         suggestions: dict[str, dict[str, Any]] | None = None,
+        recent_runs: list[dict[str, Any]] | None = None,
     ) -> None:
         self.gepa_runs = gepa_runs or {}
         self.suggestions = suggestions or {}
+        self.recent_runs = recent_runs or []
 
     async def list_traces(self, **params):  # pragma: no cover - unused by this page
         return {"traces": [], "limit": 50, "offset": 0}
@@ -39,6 +41,9 @@ class FakeCollectorClient:
 
     async def get_gepa_suggestions(self, run_id: str) -> dict[str, Any] | None:
         return self.suggestions.get(run_id)
+
+    async def get_recent_gepa_runs(self, limit: int = 5) -> list[dict[str, Any]]:
+        return self.recent_runs[:limit]
 
 
 def _trace(entropy: float, stability: str, attribution: str) -> dict[str, Any]:
@@ -85,8 +90,8 @@ def _attempt(
 
 @pytest.fixture
 def client_with():
-    def _make(gepa_runs=None, suggestions=None):
-        collector = FakeCollectorClient(gepa_runs, suggestions)
+    def _make(gepa_runs=None, suggestions=None, recent_runs=None):
+        collector = FakeCollectorClient(gepa_runs, suggestions, recent_runs)
         app = create_app(collector_client=collector)
         return TestClient(app), collector
 
@@ -539,3 +544,80 @@ def test_legacy_suggestion_without_provenance_renders_defaults(client_with):
     body = resp.text
     assert "schema v1" in body
     assert "Run manifest" not in body
+
+
+def _recent_runs():
+    return [
+        {
+            "run_id": "run-airline",
+            "latest_at": "2026-12-23T12:30:00+00:00",
+            "target_name": "airline.triage_agent.instructions",
+            "status": "recommended",
+            "attempt_count": 6,
+            "suggestion_count": 1,
+            "node_ids": ["airline_triage_handoff"],
+        },
+        {
+            "run_id": "run-squad",
+            "latest_at": "2026-12-23T12:00:00+00:00",
+            "target_name": "agent_squad_classifier.prompt_template",
+            "status": "recommended",
+            "attempt_count": 4,
+            "suggestion_count": 1,
+            "node_ids": ["agent_squad_router"],
+        },
+        {
+            "run_id": "run-policy",
+            "latest_at": "2026-12-23T11:00:00+00:00",
+            "target_name": "policy_resolver.instructions",
+            "status": "rejected",
+            "attempt_count": 2,
+            "suggestion_count": 1,
+            "node_ids": [],
+        },
+    ]
+
+
+def test_no_run_id_autoloads_latest_recent_run_with_english_title(client_with):
+    airline_suggestion = _suggestion()
+    airline_suggestion["run_id"] = "run-airline"
+    airline_suggestion["target_name"] = "airline.triage_agent.instructions"
+    client, _ = client_with(
+        {"run-airline": _run_with_attempts()},
+        {"run-airline": {"run_id": "run-airline", "suggestions": [airline_suggestion]}},
+        _recent_runs(),
+    )
+    resp = client.get("/before-after")
+    assert resp.status_code == 200
+    body = resp.text
+    assert "Recent runs" in body
+    assert "Airline triage agent routing prompt" in body
+    assert "Agent-squad support routing prompt" in body
+    assert "Customer-support policy resolution prompt" in body
+    assert "run-airline" in body
+    assert "Suggested improvement" in body
+    assert "Enter a run_id" not in body
+
+
+def test_recent_runs_highlights_selected_run(client_with):
+    client, _ = client_with(
+        {},
+        {},
+        _recent_runs(),
+    )
+    resp = client.get("/before-after", params={"run_id": "run-squad"})
+    assert resp.status_code == 200
+    body = resp.text
+    assert "Agent-squad support routing prompt" in body
+    assert 'class="recent-run-card selected"' in body
+
+
+def test_recent_run_title_falls_back_to_trace_process():
+    from conntrail_dashboard.routes import _run_title
+
+    assert _run_title({"target_name": None, "node_ids": ["classify_query"]}) == (
+        "Customer-support classification routing"
+    )
+    assert _run_title({"target_name": "custom.prompt_template", "node_ids": []}) == (
+        "Custom prompt template"
+    )

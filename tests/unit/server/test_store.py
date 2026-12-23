@@ -499,3 +499,45 @@ def test_insert_gepa_suggestion_upserts_same_id(store):
 
 def test_list_gepa_suggestions_unknown_run_id_returns_empty(store):
     assert store.list_gepa_suggestions("missing-run") == []
+
+
+def test_list_recent_gepa_runs_orders_and_limits(store):
+    for i in range(6):
+        payload = _make_gepa_suggestion(
+            suggestion_id=f"s-{i}",
+            run_id=f"run-{i}",
+            created_at=f"2026-12-23T10:0{i}:00+00:00",
+        )
+        if i == 4:
+            payload["target_name"] = "airline.triage_agent.instructions"
+            payload["status"] = "rejected"
+        store.insert_gepa_suggestion(payload)
+
+    runs = store.list_recent_gepa_runs(limit=5)
+    assert [r["run_id"] for r in runs] == ["run-5", "run-4", "run-3", "run-2", "run-1"]
+    latest = runs[1]
+    assert latest["target_name"] == "airline.triage_agent.instructions"
+    assert latest["status"] == "rejected"
+    assert latest["suggestion_count"] == 1
+    assert latest["attempt_count"] == 0
+    assert latest["latest_at"] == "2026-12-23T10:04:00+00:00"
+    assert latest["node_ids"] == []
+
+
+def test_list_recent_gepa_runs_includes_attempt_node_ids(store):
+    store.insert_gepa_attempt({
+        "run_id": "run-attempt",
+        "attempt_id": "a-1",
+        "prompt_candidate": "prompt",
+        "scalar_score": 0.5,
+        "traces": [
+            {"node_id": "resolve_case", "trace_id": "t-1"},
+            {"node_id": "resolve_case", "trace_id": "t-2"},
+            {"node_id": "support_router", "trace_id": "t-3"},
+        ],
+    })
+    runs = store.list_recent_gepa_runs(limit=5)
+    assert runs[0]["run_id"] == "run-attempt"
+    assert runs[0]["attempt_count"] == 1
+    assert runs[0]["suggestion_count"] == 0
+    assert runs[0]["node_ids"] == ["resolve_case", "support_router"]

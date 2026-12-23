@@ -7,6 +7,7 @@ a full page reload.
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 from typing import Any
 from urllib.parse import urlencode
@@ -39,6 +40,51 @@ def _render(request: Request, full_template: str, partial_template: str, context
 
 def _query_string(**filters: str | None) -> str:
     return urlencode({k: v for k, v in filters.items() if v})
+
+
+_TARGET_RUN_TITLES = {
+    "agent_squad_classifier.prompt_template": "Agent-squad support routing prompt",
+    "airline.triage_agent.instructions": "Airline triage agent routing prompt",
+    "policy_resolver.instructions": "Customer-support policy resolution prompt",
+    "support_router.instructions": "Support routing prompt",
+}
+_NODE_RUN_TITLES = {
+    "agent_squad_router": "Agent-squad support routing decision",
+    "airline_triage_handoff": "Airline triage handoff routing",
+    "classify_query": "Customer-support classification routing",
+    "resolve_case": "Customer-support policy resolution",
+    "support_router": "Support routing decision",
+    "billing_router": "Billing routing decision",
+    "support_reply": "Support reply routing",
+}
+
+
+def _run_title(run: dict[str, Any]) -> str:
+    """Human-readable English title for a GEPA run's target/process."""
+    target_name = run.get("target_name")
+    if isinstance(target_name, str) and target_name.strip():
+        key = target_name.strip()
+        if key in _TARGET_RUN_TITLES:
+            return _TARGET_RUN_TITLES[key]
+        words: list[str] = []
+        for part in re.split(r"[._\-\s]+", key):
+            if not part:
+                continue
+            if part == "prompt_template":
+                words.extend(["prompt", "template"])
+            else:
+                words.append(part)
+        if words:
+            return " ".join([words[0].capitalize(), *[word.lower() for word in words[1:]]])
+    node_ids = run.get("node_ids") or []
+    for node_id in node_ids:
+        if node_id in _NODE_RUN_TITLES:
+            return _NODE_RUN_TITLES[node_id]
+    if node_ids:
+        words = [w for w in re.split(r"[._\-\s]+", str(node_ids[0])) if w]
+        if words:
+            return " ".join([words[0].capitalize(), *[word.lower() for word in words[1:]]]) + " routing"
+    return "Prompt optimization run"
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -284,8 +330,33 @@ def _select_best(candidates: list[dict[str, Any]]) -> int:
 
 @router.get("/before-after", response_class=HTMLResponse)
 async def before_after(request: Request, run_id: str | None = None):
+    collector = _collector(request)
+    recent_data: list[dict[str, Any]] = []
+    recent_getter = getattr(collector, "get_recent_gepa_runs", None)
+    if recent_getter is not None:
+        try:
+            recent_data = await recent_getter(limit=5)
+        except Exception:  # noqa: BLE001 - keep the page usable if listing fails
+            recent_data = []
+    if not run_id and recent_data:
+        run_id = recent_data[0].get("run_id")
+
+    recent_runs: list[dict[str, Any]] = []
+    selected_run_title: str | None = None
+    for item in recent_data[:5]:
+        if not isinstance(item, dict):
+            continue
+        decorated = dict(item)
+        decorated["title"] = _run_title(decorated)
+        decorated["selected"] = decorated.get("run_id") == run_id
+        if decorated["selected"]:
+            selected_run_title = decorated["title"]
+        recent_runs.append(decorated)
+
     context: dict[str, Any] = {
         "run_id": run_id,
+        "recent_runs": recent_runs,
+        "selected_run_title": selected_run_title,
         "error": None,
         "seed": None,
         "best": None,
@@ -294,7 +365,6 @@ async def before_after(request: Request, run_id: str | None = None):
     }
 
     if run_id:
-        collector = _collector(request)
         data = await collector.get_gepa_attempts(run_id)
         suggestions_data = None
         suggestions_getter = getattr(collector, "get_gepa_suggestions", None)

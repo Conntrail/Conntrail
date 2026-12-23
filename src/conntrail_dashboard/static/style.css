@@ -243,3 +243,61 @@ pre {
   overflow-y: auto;
 }
 .suggestion-rationale { white-space: pre-wrap; }
+
+/* Recent GEPA runs on Before/After */
+.recent-runs { margin: 1rem 0 1.5rem; }
+.recent-runs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.recent-runs-head h2 { margin: 0; font-size: 1.05rem; }
+.recent-run-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.6rem;
+}
+.recent-run-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--fg) 2%, transparent);
+  color: var(--fg);
+  text-decoration: none;
+}
+.recent-run-card:hover { border-color: var(--accent); }
+.recent-run-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.recent-run-title { font-weight: 650; }
+.recent-run-meta,
+.recent-run-id { color: var(--muted); font-size: 0.8rem; }
+.recent-run-status {
+  display: inline-block;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.run-process-title { color: var(--accent); font-weight: 600; margin: -0.5rem 0 0.75rem; }
+
+/* Trace detail clarity */
+.trace-explainer { color: var(--muted); font-size: 0.85rem; margin: 0 0 1rem; }
+.trace-note {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 0.7rem 0.85rem;
+  margin: 1rem 0;
+}
+.contrast-table .holds { color: var(--confident); font-weight: 600; }
+.contrast-table .flipped { color: var(--fragile); font-weight: 600; }

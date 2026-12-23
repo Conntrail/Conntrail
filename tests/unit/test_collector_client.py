@@ -40,3 +40,16 @@ async def test_get_gepa_suggestions_raises_on_other_errors(monkeypatch):
     monkeypatch.setattr(client, "_get", AsyncMock(return_value=_response(500)))
     with pytest.raises(httpx.HTTPStatusError):
         await client.get_gepa_suggestions("run-1")
+
+
+@pytest.mark.asyncio
+async def test_get_recent_gepa_runs_returns_runs_list(monkeypatch):
+    client = CollectorClient(base_url="http://collector.test")
+    body = {"runs": [{"run_id": "run-2"}, {"run_id": "run-1"}]}
+    mock_get = AsyncMock(return_value=_response(200, body))
+    monkeypatch.setattr(client, "_get", mock_get)
+
+    result = await client.get_recent_gepa_runs(limit=5)
+
+    assert result == body["runs"]
+    mock_get.assert_awaited_once_with("/v1/gepa-runs", limit=5)

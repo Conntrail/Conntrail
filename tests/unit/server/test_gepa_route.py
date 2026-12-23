@@ -227,3 +227,25 @@ def test_legacy_suggestion_payload_defaults_provenance(client):
     got = client.get("/v1/gepa-suggestions", params={"run_id": "run-1"}).json()["suggestions"][0]
     assert got["schema_version"] == "1"
     assert got["manifest"] == {}
+
+
+def test_recent_gepa_runs_lists_runs_newest_first_and_respects_limit(client):
+    for i, target in enumerate(
+        [
+            "policy.instructions",
+            "agent_squad_classifier.prompt_template",
+            "airline.triage_agent.instructions",
+        ]
+    ):
+        payload = _suggestion_payload(run_id=f"run-{i}", suggestion_id=f"s-{i}")
+        payload["target_name"] = target
+        payload["created_at"] = f"2026-12-23T10:0{i}:00+00:00"
+        client.post("/v1/gepa-suggestions", json=payload)
+
+    resp = client.get("/v1/gepa-runs", params={"limit": 2})
+    assert resp.status_code == 200
+    runs = resp.json()["runs"]
+    assert [r["run_id"] for r in runs] == ["run-2", "run-1"]
+    assert runs[0]["target_name"] == "airline.triage_agent.instructions"
+    assert runs[0]["suggestion_count"] == 1
+    assert runs[0]["attempt_count"] == 0

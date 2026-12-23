@@ -158,7 +158,7 @@ PYTHONPATH=. conntrail suggest --harness examples.gepa.suggest_policy:build_task
   --collector-url http://localhost:8000
 ```
 
-Exit codes: `0` recommended, `1` rejected/no_change, `2` invalid input/harness/pipeline error. With `--collector-url`, attempts POST to `/v1/gepa-attempts` and the suggestion POSTs to `/v1/gepa-suggestions` under one `run_id`; view `/before-after?run_id=<run_id>` in the dashboard.
+Exit codes: `0` recommended, `1` rejected/no_change, `2` invalid input/harness/pipeline error. With `--collector-url`, attempts POST to `/v1/gepa-attempts` and the suggestion POSTs to `/v1/gepa-suggestions` under one `run_id`; view `/before-after?run_id=<run_id>` in the dashboard. `/before-after` also auto-loads the latest of the 5 most recent runs (via `GET /v1/gepa-runs`) and shows English process titles for each.
 
 For the raw optimizer without suggestions:
 

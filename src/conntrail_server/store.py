@@ -229,6 +229,70 @@ class TraceStore:
         )
         return [self._gepa_suggestion_row_to_dict(row) for row in cur.fetchall()]
 
+    def list_recent_gepa_runs(self, *, limit: int = 5) -> list[dict[str, Any]]:
+        """List the most recent GEPA runs across attempts and suggestions.
+
+        Ordered by the latest timestamp found in either table. Each entry carries
+        the latest suggestion's target name/status when present, attempt and
+        suggestion counts, and unique trace node ids seen in attempts.
+        """
+        rows = self._conn.execute(
+            """
+            SELECT run_id,
+                   MAX(created_at) AS latest_at,
+                   MAX(julianday(created_at)) AS latest_jd
+            FROM (
+                SELECT run_id, created_at FROM gepa_attempts
+                UNION ALL
+                SELECT run_id, created_at FROM gepa_suggestions
+            )
+            GROUP BY run_id
+            ORDER BY latest_jd DESC, latest_at DESC, run_id DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        summaries: list[dict[str, Any]] = []
+        for row in rows:
+            run_id = row["run_id"]
+            suggestions = self._conn.execute(
+                "SELECT target_name, status FROM gepa_suggestions "
+                "WHERE run_id = ? ORDER BY rowid DESC",
+                (run_id,),
+            ).fetchall()
+            attempts = self._conn.execute(
+                "SELECT traces FROM gepa_attempts WHERE run_id = ?", (run_id,)
+            ).fetchall()
+            node_ids: list[str] = []
+            seen: set[str] = set()
+            for attempt in attempts:
+                try:
+                    traces = json.loads(attempt["traces"])
+                except (TypeError, ValueError):
+                    continue
+                if not isinstance(traces, list):
+                    continue
+                for trace in traces:
+                    if not isinstance(trace, dict):
+                        continue
+                    node_id = trace.get("node_id")
+                    if isinstance(node_id, str) and node_id and node_id not in seen:
+                        seen.add(node_id)
+                        node_ids.append(node_id)
+            latest_suggestion = suggestions[0] if suggestions else None
+            summaries.append(
+                {
+                    "run_id": run_id,
+                    "latest_at": row["latest_at"],
+                    "target_name": latest_suggestion["target_name"] if latest_suggestion else None,
+                    "status": latest_suggestion["status"] if latest_suggestion else None,
+                    "attempt_count": len(attempts),
+                    "suggestion_count": len(suggestions),
+                    "node_ids": node_ids,
+                }
+            )
+        return summaries
+
     @staticmethod
     def _gepa_suggestion_row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
         data = dict(row)

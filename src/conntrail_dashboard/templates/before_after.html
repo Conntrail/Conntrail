@@ -2,6 +2,7 @@
 {% block title %}Before/After — Conntrail{% endblock %}
 {% block content %}
 <h1>Before / After</h1>
+{% if selected_run_title %}<p class="run-process-title">{{ selected_run_title }}</p>{% endif %}
 <p class="subtitle">Compares a CPE-GEPA run's <strong>seed prompt</strong> with its
 <strong>best candidate</strong> (highest mean task accuracy, cheaper on ties), and lists every
 prompt candidate the optimizer scored — including the accuracy / cost trade-off.</p>
@@ -10,6 +11,27 @@ prompt candidate the optimizer scored — including the accuracy / cost trade-of
   <input type="text" name="run_id" placeholder="run_id" value="{{ run_id or '' }}" required>
   <button type="submit">Load run</button>
 </form>
+
+{% if recent_runs %}
+<section class="recent-runs" aria-label="Most recent GEPA runs">
+  <div class="recent-runs-head">
+    <h2>Recent runs</h2>
+    <span class="suggestion-meta">Auto-loading the latest of up to 5 recent runs</span>
+  </div>
+  <div class="recent-run-grid">
+    {% for r in recent_runs %}
+    <a class="recent-run-card{% if r.selected %} selected{% endif %}" href="/before-after?run_id={{ r.run_id|urlencode }}">
+      <span class="recent-run-title">{{ r.title }}</span>
+      <span class="recent-run-meta">
+        {% if r.status %}<span class="recent-run-status">{{ r.status }}</span> &middot; {% endif %}
+        {{ r.attempt_count }} attempt(s) &middot; {{ r.suggestion_count }} suggestion(s){% if r.latest_at %} &middot; {{ r.latest_at }}{% endif %}
+      </span>
+      <span class="recent-run-id">run <code>{{ r.run_id }}</code></span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
 {% if error %}
 <p class="empty">{{ error }}</p>

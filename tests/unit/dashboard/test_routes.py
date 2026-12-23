@@ -207,3 +207,52 @@ def test_healthz(client_with):
     resp = client.get("/healthz")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok"}
+
+
+def test_trace_detail_explains_error_traces_skip_contrasts(client_with):
+    trace = _trace(
+        trace_id="t-error",
+        status="error",
+        error_type="ValueError",
+        error_message="simulated failure",
+        failure_category="exception",
+        raw_contrasts={"similar": "", "neutral": "", "opposite": ""},
+        raw_outputs={},
+        counterfactual_route=None,
+    )
+    client, _ = client_with([trace])
+    resp = client.get("/traces/t-error")
+    assert resp.status_code == 200
+    assert "No contrast analysis was run" in resp.text
+    assert "simulated failure" in resp.text
+    assert "Contrast variants" not in resp.text
+
+
+def test_trace_detail_renders_contrast_route_table(client_with):
+    trace = _trace(
+        trace_id="t-ok",
+        original_route="policy_answer",
+        raw_contrasts={
+            "similar": "same intent, different words",
+            "neutral": "stripped urgency",
+            "opposite": "inverted intent",
+        },
+        raw_outputs={
+            "similar": "policy_answer",
+            "neutral": "policy_answer",
+            "opposite": "decline",
+        },
+        entropy_score=0.406,
+        stability="boundary",
+        attribution_dimension="semantic intensity",
+        counterfactual_route="decline",
+    )
+    client, _ = client_with([trace])
+    resp = client.get("/traces/t-ok")
+    assert resp.status_code == 200
+    body = resp.text
+    assert "Contrast routes" in body
+    assert "holds" in body
+    assert "flipped" in body
+    assert "decline" in body
+    assert "policy_answer" in body

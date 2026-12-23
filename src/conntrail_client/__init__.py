@@ -77,6 +77,14 @@ class CollectorClient:
         response.raise_for_status()
         return response.json()
 
+    async def get_recent_gepa_runs(self, limit: int = 5) -> list[dict[str, Any]]:
+        """GET /v1/gepa-runs?limit=... — up to ``limit`` most recent runs."""
+        response = await self._get("/v1/gepa-runs", limit=limit)
+        response.raise_for_status()
+        body = response.json()
+        runs = body.get("runs", []) if isinstance(body, dict) else []
+        return runs if isinstance(runs, list) else []
+
     async def get_cost_summary(self, **params: Any) -> dict[str, Any]:
         """GET /v1/cost-summary — per-node aggregated cost telemetry."""
         response = await self._get("/v1/cost-summary", **params)

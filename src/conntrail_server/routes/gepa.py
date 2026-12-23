@@ -114,6 +114,20 @@ class GepaSuggestionListResponse(BaseModel):
     suggestions: list[GepaSuggestionOut]
 
 
+class GepaRunSummary(BaseModel):
+    run_id: str
+    latest_at: str | None = None
+    target_name: str | None = None
+    status: Literal["recommended", "rejected", "no_change"] | None = None
+    attempt_count: int = 0
+    suggestion_count: int = 0
+    node_ids: list[str] = Field(default_factory=list)
+
+
+class GepaRunListResponse(BaseModel):
+    runs: list[GepaRunSummary]
+
+
 @router.post("/v1/gepa-attempts", status_code=201, response_model=GepaAttemptIngestResponse)
 async def ingest_gepa_attempt(
     payload: GepaAttemptIn, request: Request
@@ -158,3 +172,11 @@ async def list_gepa_suggestions(
         run_id=run_id,
         suggestions=[GepaSuggestionOut(**row) for row in rows],
     )
+
+
+@router.get("/v1/gepa-runs", response_model=GepaRunListResponse)
+async def list_gepa_runs(
+    request: Request, limit: int = Query(5, ge=1, le=50)
+) -> GepaRunListResponse:
+    rows = request.app.state.store.list_recent_gepa_runs(limit=limit)
+    return GepaRunListResponse(runs=[GepaRunSummary(**row) for row in rows])

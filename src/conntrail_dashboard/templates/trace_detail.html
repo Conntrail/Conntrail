@@ -22,6 +22,7 @@
 
 <h2>Summary</h2>
 <p>{{ trace.plain_language_summary }}</p>
+<p class="trace-explainer">Entropy 0.00 means every variant took the same route; 1.00 means every variant routed differently. Attribution is a fixed priority lookup (opposite, then neutral, then similar), not a causal claim; the counterfactual route is the route actually produced under the first variant that flipped.</p>
 
 {% set token_usage = trace.get("token_usage") %}
 {% set cost_usd = trace.get("cost_usd") %}
@@ -82,13 +83,38 @@
 <h2>Original input</h2>
 <pre>{{ trace.original_input }}</pre>
 
+{% if trace.status == "error" %}
+<div class="trace-note">
+  <strong>No contrast analysis was run for this trace.</strong>
+  The node raised before contrast variants could be generated; the error was recorded and re-raised to the caller.
+</div>
+{% else %}
 <h2>Contrast variants</h2>
 <dl class="trace-meta">
-  <dt>Similar</dt><dd>{{ trace.raw_contrasts.similar }}</dd>
-  <dt>Neutral</dt><dd>{{ trace.raw_contrasts.neutral }}</dd>
-  <dt>Opposite</dt><dd>{{ trace.raw_contrasts.opposite }}</dd>
+  <dt>Similar</dt><dd>{{ trace.raw_contrasts.similar or "—" }}</dd>
+  <dt>Neutral</dt><dd>{{ trace.raw_contrasts.neutral or "—" }}</dd>
+  <dt>Opposite</dt><dd>{{ trace.raw_contrasts.opposite or "—" }}</dd>
 </dl>
 
 <h2>Contrast routes</h2>
-<pre>{{ trace.raw_outputs }}</pre>
+{% set routes = trace.raw_outputs or {} %}
+<table class="trace-table contrast-table">
+  <thead><tr><th>Variant</th><th>Route</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Original</td>
+      <td>{{ trace.original_route }}</td>
+      <td class="holds">original</td>
+    </tr>
+    {% for name, label in [("similar", "Similar"), ("neutral", "Neutral"), ("opposite", "Opposite")] %}
+    {% set route = routes.get(name, "unknown") %}
+    <tr>
+      <td>{{ label }}</td>
+      <td>{{ route }}</td>
+      <td class="{{ 'holds' if route == trace.original_route else 'flipped' }}">{{ "holds" if route == trace.original_route else "flipped" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
 {% endblock %}
