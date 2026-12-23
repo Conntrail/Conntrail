@@ -203,6 +203,10 @@ class TraceStore:
         row = {col: record.get(col) for col in _GEPA_SUGGESTION_COLUMNS}
         if not row.get("created_at"):
             row["created_at"] = datetime.now(UTC).isoformat()
+        if not row.get("schema_version"):
+            row["schema_version"] = "1"
+        if not isinstance(row.get("manifest"), dict):
+            row["manifest"] = {}
         for col in _GEPA_SUGGESTION_JSON_COLUMNS:
             row[col] = json.dumps(row[col])
         cols = ", ".join(_GEPA_SUGGESTION_COLUMNS)

@@ -464,6 +464,18 @@ def test_insert_gepa_suggestion_round_trips_json_and_created_at(store):
     assert row["holdout"] == payload["holdout"]
     assert row["gate"] == payload["gate"]
     assert row["created_at"]
+    assert row["schema_version"] == "1"
+    assert row["manifest"] == {}
+
+
+def test_insert_gepa_suggestion_round_trips_provenance(store):
+    payload = _make_gepa_suggestion()
+    payload["schema_version"] = "1"
+    payload["manifest"] = {"split_sizes": {"trainset": 18, "valset": 6, "holdout": 24}}
+    store.insert_gepa_suggestion(payload)
+    row = store.list_gepa_suggestions("run-1")[0]
+    assert row["schema_version"] == "1"
+    assert row["manifest"] == payload["manifest"]
 
 
 def test_list_gepa_suggestions_filters_and_preserves_order(store):
