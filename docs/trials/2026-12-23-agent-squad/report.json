@@ -1,0 +1,70 @@
+{
+  "trial": "agent-squad-routing-policy-suggestion",
+  "date": "2026-12-23",
+  "repo": "https://github.com/2FastLabs/agent-squad",
+  "repo_commit": "c458e63",
+  "repo_stars_snapshot": 7821,
+  "repo_license": "Apache-2.0",
+  "harness": "docs/trials/2026-12-23-agent-squad/harness.py",
+  "models": {
+    "classifier_student": "openai/gpt-4o-mini via OpenRouter",
+    "contrast_and_reflection": "openrouter/deepseek/deepseek-v4.1-flash"
+  },
+  "dataset": {
+    "total_examples": 48,
+    "agents": [
+      "helpdesk-agent",
+      "billing-agent",
+      "incident-agent",
+      "retention-agent"
+    ],
+    "split": {
+      "train": 19,
+      "val": 4,
+      "holdout": 19
+    },
+    "policy": "Cancellation, pause, close, downgrade, switching, or refund-to-stop-service requests route to retention-agent even when billing wording appears."
+  },
+  "settings": {
+    "max_metric_calls": 24,
+    "num_threads": 1,
+    "reflection_minibatch_size": 6,
+    "use_merge": false,
+    "skip_perfect_score": false,
+    "cost_weight": 0.0,
+    "alpha": 0.05,
+    "min_holdout": 5,
+    "constraints": {
+      "max_chars": 3000
+    }
+  },
+  "result": {
+    "suggestion_id": "00a85147-3257-4b9c-a091-97183af2e13b",
+    "run_id": "93f21b22-aea4-413a-b26d-3049abb7fb86",
+    "status": "recommended",
+    "holdout": {
+      "n": 19,
+      "baseline_correct": 11,
+      "candidate_correct": 19,
+      "baseline_mean": 0.5789473684210527,
+      "candidate_mean": 1.0,
+      "delta": 0.42105263157894735,
+      "p_value": 0.0051994800519948,
+      "alpha": 0.05,
+      "passed": true
+    },
+    "fixed_examples": 8,
+    "regressions": 0,
+    "gate_passed": true,
+    "constraint_violations": [],
+    "adapter_calls": 70,
+    "recorded_attempts": 32
+  },
+  "artifacts": {
+    "suggestion_json": "suggestion.json",
+    "suggestion_diff": "suggestion.diff",
+    "dataset": "dataset.json",
+    "holdout_before_after": "holdout_before_after.json",
+    "harness": "harness.py"
+  }
+}

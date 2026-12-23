@@ -104,17 +104,18 @@ def _resolve_local_api_key() -> str:
 
 
 def local_chat_kwargs() -> dict:
-    """Extra kwargs an OpenAI-compatible client needs for the local server.
+    """DSPy-native kwargs for an OpenAI-compatible local server.
 
-    Re-exports the per-mode decisions _build_model() makes for LangChain
-    (JWT mode ⇒ Unsloth Studio ⇒ disable chain-of-thought so small
-    max_tokens budgets aren't consumed by reasoning), so non-LangChain
-    consumers (e.g. dspy.LM in examples/gepa) can build an equivalent
-    client against the same server.
+    DSPy 3.5's native lm15 engine uses Chat Completions for local endpoints
+    when ``model_type="chat"`` is explicit (OpenAI/Azure default to Responses
+    under model_type="auto"). In JWT mode (Unsloth Studio), disable reasoning
+    through the native ``reasoning_effort="none"`` dial rather than the
+    LiteLLM-only ``extra_body`` passthrough.
     """
+    kwargs: dict = {"model_type": "chat"}
     if _LOCAL_AUTH_MODE == "jwt":
-        return {"extra_body": {"enable_thinking": False}}
-    return {}
+        kwargs["reasoning_effort"] = "none"
+    return kwargs
 
 
 # Model name prefixes → provider

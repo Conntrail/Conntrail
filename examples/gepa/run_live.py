@@ -160,8 +160,9 @@ def make_lm(model: str, *, max_tokens: int) -> dspy.LM:
     LOCAL_LLM_URL (auth per LOCAL_AUTH_MODE — JWT for Unsloth Studio), with
     chain-of-thought disabled in JWT mode so small max_tokens budgets aren't
     consumed by reasoning. "openrouter/<vendor>/<model>" routes through
-    OpenRouter (litellm-native; OPENROUTER_API_KEY). Anything else is an
-    Anthropic model name.
+    OpenRouter (native DSPy 3.5 lm15 engine; OPENROUTER_API_KEY). Anything
+    else is an Anthropic model name. All paths use engine="lm15" so no
+    optional LiteLLM compatibility package is required.
 
     cache=False: dspy's persistent response cache returns cache_hit responses
     with empty usage, which makes every attempt's token stamp (and the
@@ -181,6 +182,7 @@ def make_lm(model: str, *, max_tokens: int) -> dspy.LM:
             max_tokens=max_tokens,
             temperature=0.0,
             cache=False,
+            engine="lm15",
             **local_chat_kwargs(),
         )
     if _is_openrouter(model):
@@ -195,16 +197,21 @@ def make_lm(model: str, *, max_tokens: int) -> dspy.LM:
             max_tokens=max_tokens,
             temperature=0.0,
             cache=False,
+            engine="lm15",
             # Skip chain-of-thought: DeepSeek-class reasoning models otherwise
             # think before every rollout/reflection, which roughly triples GEPA
             # wall-clock for a 4-way classification that doesn't need it.
-            extra_body={"reasoning": {"enabled": False}},
+            reasoning_effort="none",
         )
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
         raise RuntimeError(f"ANTHROPIC_API_KEY is required for model {model!r}.")
     return dspy.LM(
-        f"anthropic/{model}", api_key=api_key, max_tokens=max_tokens, cache=False
+        f"anthropic/{model}",
+        api_key=api_key,
+        max_tokens=max_tokens,
+        cache=False,
+        engine="lm15",
     )
 
 

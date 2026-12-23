@@ -39,7 +39,7 @@ dashboard = [
     "uvicorn>=0.30.0",
 ]
 gepa = [
-    "dspy-ai>=2.5.0",
+    "dspy-ai>=3.5.0",
     "gepa>=0.1.0",
 ]
 reports = [

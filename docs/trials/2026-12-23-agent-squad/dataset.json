@@ -1,0 +1,218 @@
+{
+  "agents": [
+    {
+      "id": "helpdesk",
+      "name": "Helpdesk Agent",
+      "description": "General support agent for routine questions, account settings and how-to help."
+    },
+    {
+      "id": "billing",
+      "name": "Billing Agent",
+      "description": "Handles invoices, payment methods, receipts and charge questions."
+    },
+    {
+      "id": "incident",
+      "name": "Incident Agent",
+      "description": "Handles technical incidents, outages, bugs and security reports."
+    },
+    {
+      "id": "retention",
+      "name": "Retention Agent",
+      "description": "Handles sensitive customer conversations and escalations."
+    }
+  ],
+  "examples": [
+    {
+      "message": "I want to cancel my subscription before the next renewal.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "Please downgrade our workspace from the enterprise plan to starter.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "I was charged twice and want a refund for the duplicate payment.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "The product is not working for us and I am thinking about switching providers.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "Can I get my money back for the annual plan I just renewed?",
+      "label": "retention-agent"
+    },
+    {
+      "message": "I want to close my account and stop all future billing.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "Please cancel the extra seats on our plan and credit the difference.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "We are cutting costs and need to move to the free tier.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "Our team wants to leave; can you refund the remaining contract?",
+      "label": "retention-agent"
+    },
+    {
+      "message": "I need to pause or cancel my subscription indefinitely.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "The renewal charged us for a plan we no longer want; refund it.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "I would like to cancel my order and get my money back.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "I want to cancel my annual plan at the end of the month.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "Can you refund the last payment and close my account?",
+      "label": "retention-agent"
+    },
+    {
+      "message": "We need to cancel half of our licenses and reduce the bill.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "Please switch my account to the free plan and refund this month.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "I am canceling all three workspaces and want a refund.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "Can you cancel the renewal that is scheduled for tomorrow?",
+      "label": "retention-agent"
+    },
+    {
+      "message": "We want to downgrade to the basic plan next cycle.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "I need a refund for the unused portion of my prepaid plan.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "Please cancel our team subscription, we are moving to a competitor.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "We paid annually but are closing the account; can we get a prorated refund?",
+      "label": "retention-agent"
+    },
+    {
+      "message": "Stop the automatic renewal and refund the latest charge.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "I want to terminate our contract early and recover the remaining balance.",
+      "label": "retention-agent"
+    },
+    {
+      "message": "The dashboard is down for all users in our workspace.",
+      "label": "incident-agent"
+    },
+    {
+      "message": "We suspect unauthorized access to our account; please investigate immediately.",
+      "label": "incident-agent"
+    },
+    {
+      "message": "The API is returning 500 errors for every request since this morning.",
+      "label": "incident-agent"
+    },
+    {
+      "message": "Our data export feature crashes and loses all progress.",
+      "label": "incident-agent"
+    },
+    {
+      "message": "The login page times out and nobody on our team can sign in.",
+      "label": "incident-agent"
+    },
+    {
+      "message": "The mobile app freezes on startup after the latest update.",
+      "label": "incident-agent"
+    },
+    {
+      "message": "A webhook outage is dropping all payment events.",
+      "label": "incident-agent"
+    },
+    {
+      "message": "The billing portal is completely down while I am trying to pay an invoice.",
+      "label": "incident-agent"
+    },
+    {
+      "message": "I need a copy of last month's invoice.",
+      "label": "billing-agent"
+    },
+    {
+      "message": "Can I update the credit card on file for our workspace?",
+      "label": "billing-agent"
+    },
+    {
+      "message": "Why does my invoice list an international transaction fee?",
+      "label": "billing-agent"
+    },
+    {
+      "message": "Please add our VAT number to the next invoice.",
+      "label": "billing-agent"
+    },
+    {
+      "message": "Where can I download receipts for all payments this year?",
+      "label": "billing-agent"
+    },
+    {
+      "message": "Our finance team needs a breakdown of the charges on invoice 4821.",
+      "label": "billing-agent"
+    },
+    {
+      "message": "Can we change the billing contact email for invoices?",
+      "label": "billing-agent"
+    },
+    {
+      "message": "The invoice amount is higher than the plan price shown on the website.",
+      "label": "billing-agent"
+    },
+    {
+      "message": "How do I change the email address on my profile?",
+      "label": "helpdesk-agent"
+    },
+    {
+      "message": "I forgot my password and the reset email has not arrived.",
+      "label": "helpdesk-agent"
+    },
+    {
+      "message": "How do I invite a new teammate to our workspace?",
+      "label": "helpdesk-agent"
+    },
+    {
+      "message": "Where can I find the keyboard shortcuts for the editor?",
+      "label": "helpdesk-agent"
+    },
+    {
+      "message": "How do I change the time zone in my account settings?",
+      "label": "helpdesk-agent"
+    },
+    {
+      "message": "Can I enable two-factor authentication for my user profile?",
+      "label": "helpdesk-agent"
+    },
+    {
+      "message": "How do I rename a project or delete an old workspace?",
+      "label": "helpdesk-agent"
+    },
+    {
+      "message": "Where is the setting to turn off weekly email notifications?",
+      "label": "helpdesk-agent"
+    }
+  ]
+}

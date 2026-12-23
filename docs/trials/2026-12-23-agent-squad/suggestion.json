@@ -1,0 +1,68 @@
+{
+  "suggestion_id": "00a85147-3257-4b9c-a091-97183af2e13b",
+  "run_id": "93f21b22-aea4-413a-b26d-3049abb7fb86",
+  "target_name": "agent_squad_classifier.prompt_template",
+  "baseline_prompt": "You are AgentMatcher. Choose the single best agent id for the user's request from the agent list.\n\n<agents>\n{{AGENT_DESCRIPTIONS}}\n</agents>\n\n<history>\n{{HISTORY}}\n</history>\n\nReply with the selected agent id and a confidence.",
+  "suggested_prompt": "You are AgentMatcher. Choose the single best agent id for the user's request from the agent list.\n\n<agents>\n{{AGENT_DESCRIPTIONS}}\n</agents>\n\n<history>\n{{HISTORY}}\n</history>\n\nRouting guidelines:\n- Choose 'retention-agent' when the user expresses intent to cancel, pause, close, downgrade, or stop using the service, or when they mention switching providers, moving to a free tier, or cutting costs by reducing their plan. This includes requests for refunds that are tied to cancellation or downgrade decisions.\n- Choose 'billing-agent' for payment-related issues that do not involve cancellation or downgrade, such as duplicate charges, refunds for billing errors, or payment method updates.\n- Choose 'incident-agent' for security incidents, unauthorized access, or urgent technical problems.\n- For other requests, select the most appropriate agent based on the agent descriptions.\n\nReply with the selected agent id and a confidence.",
+  "diff": "--- current/agent_squad_classifier.prompt_template\n+++ suggested/agent_squad_classifier.prompt_template\n@@ -8,4 +8,10 @@\n {{HISTORY}}\n </history>\n \n+Routing guidelines:\n+- Choose 'retention-agent' when the user expresses intent to cancel, pause, close, downgrade, or stop using the service, or when they mention switching providers, moving to a free tier, or cutting costs by reducing their plan. This includes requests for refunds that are tied to cancellation or downgrade decisions.\n+- Choose 'billing-agent' for payment-related issues that do not involve cancellation or downgrade, such as duplicate charges, refunds for billing errors, or payment method updates.\n+- Choose 'incident-agent' for security incidents, unauthorized access, or urgent technical problems.\n+- For other requests, select the most appropriate agent based on the agent descriptions.\n+\n Reply with the selected agent id and a confidence.",
+  "status": "recommended",
+  "rationale": "Holdout: seed 0.579 -> candidate 1.000 over n=19 (delta=+0.421, p=0.0052, alpha=0.05).\nGate passed: candidate differs from baseline and meets constraints and the holdout gate.\nSeed attempts (16): mean task score 0.750; mean entropy 0.101, fragile 0, boundary 4, confident 12, dominant attribution none detected\nCandidate attempts (10): mean task score 0.900; mean entropy 0.162, fragile 0, boundary 4, confident 6, dominant attribution none detected\nGEPA feedback excerpt: CPE Analysis (1 routing nodes sampled): Mean entropy: 0.000 | Fragile: 0 | Boundary: 0 | Confident: 1 Primary instability dimension: none detected Routing was stable under paraphrase. The prompt is clear at this decision point.",
+  "metrics": {
+    "seed": {
+      "attempts": 16,
+      "mean_task_score": 0.75,
+      "mean_entropy": 0.1014097655573916,
+      "fragile_count": 0,
+      "boundary_count": 4,
+      "confident_count": 12,
+      "dominant_attribution": "none detected",
+      "total_input_tokens": null,
+      "total_output_tokens": null,
+      "mean_input_tokens": null,
+      "mean_output_tokens": null,
+      "mean_cost_usd": null,
+      "mean_latency_ms": 1371.54375
+    },
+    "candidate": {
+      "attempts": 10,
+      "mean_task_score": 0.9,
+      "mean_entropy": 0.16225562489182657,
+      "fragile_count": 0,
+      "boundary_count": 4,
+      "confident_count": 6,
+      "dominant_attribution": "none detected",
+      "total_input_tokens": null,
+      "total_output_tokens": null,
+      "mean_input_tokens": null,
+      "mean_output_tokens": null,
+      "mean_cost_usd": null,
+      "mean_latency_ms": 1388.8799999999999
+    }
+  },
+  "constraints": {
+    "settings": {
+      "max_chars": 3000,
+      "max_growth": null,
+      "protected": [],
+      "allow_empty": false
+    },
+    "violations": []
+  },
+  "holdout": {
+    "n": 19,
+    "baseline_mean": 0.5789473684210527,
+    "candidate_mean": 1.0,
+    "delta": 0.42105263157894735,
+    "p_value": 0.0051994800519948,
+    "alpha": 0.05,
+    "passed": true,
+    "min_holdout": 5,
+    "baseline_errors": 0,
+    "candidate_errors": 0
+  },
+  "gate": {
+    "passed": true,
+    "reasons": []
+  },
+  "created_at": "2026-12-23T04:17:22.312697+00:00"
+}

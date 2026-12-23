@@ -306,6 +306,12 @@ candidate prompt, unified diff, deterministic evidence-based rationale,
 before/after attempt metrics, constraint results and gate details. It never
 writes the target file or auto-applies changes.
 
+`conntrail[gepa]` requires DSPy 3.5+ and builds its LMs on DSPy's native
+`lm15` engine (`engine="lm15"`), so LiteLLM is not required for the built-in
+OpenRouter, Anthropic or local OpenAI-compatible paths. If you need a provider
+or option only LiteLLM's compatibility engine supports, install
+`dspy[litellm]` separately.
+
 The example harness wires the policy task's prompt file through a
 `PolicyPromptAdapter`; run it with the CLI (exit codes: 0 recommended, 1
 rejected/no_change, 2 invalid input or error):

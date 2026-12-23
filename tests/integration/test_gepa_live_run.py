@@ -52,11 +52,9 @@ class TestGEPALiveRun:
             "CONNTRAIL_GEPA_STUDENT_MODEL", "openrouter/deepseek/deepseek-v4.1-flash"
         )
         reflection_model = _model_from_env("CONNTRAIL_GEPA_REFLECTION_MODEL", "openrouter/deepseek/deepseek-v4.1-flash")
-        api_key = os.environ.get("ANTHROPIC_API_KEY")
-
         # Small on purpose — this is a correctness run, not a full optimization.
         trainset = TRAINSET[:4]
-        dspy.settings.configure(lm=make_lm(student_model, api_key=api_key, max_tokens=100))
+        dspy.settings.configure(lm=make_lm(student_model, max_tokens=100))
 
         optimizer = CPEGEPAOptimizer(
             student=None,  # replaced with the traced router below (see run_live.py)
@@ -70,9 +68,7 @@ class TestGEPALiveRun:
             ),
             gepa_kwargs={
                 "max_metric_calls": 6,
-                "reflection_lm": make_lm(
-                    reflection_model, api_key=api_key, max_tokens=1500
-                ),
+                "reflection_lm": make_lm(reflection_model, max_tokens=1500),
                 # TraceCollector assumes one attempt in flight at a time.
                 "num_threads": 1,
             },

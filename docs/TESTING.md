@@ -45,9 +45,11 @@ Notes for the Unsloth Studio rig specifically:
   {"model_path": "unsloth/gemma-4-12b-it-GGUF"}`; first-ever load also
   downloads the GGUF and can take ~15 min — later loads are ~1 min). List
   installed models with `GET /v1/models`.
-- JWT mode disables chain-of-thought (`enable_thinking: false`) — this
+- JWT mode disables chain-of-thought (`enable_thinking: false` on the LangChain
+  path, native `reasoning_effort="none"` for GEPA's DSPy `lm15` LMs) — this
   gemma build is a reasoning model and will otherwise spend the whole
-  `max_tokens` budget thinking and return an empty answer.
+  `max_tokens` budget thinking and return an empty answer. GEPA's `make_lm`
+  uses DSPy's native `lm15` engine; LiteLLM is not required.
 - `langchain-openai` must be installed (included in the `dev` extra) — the
   local/OpenAI-compatible provider path needs it.
 - Gates: integration tests skip unless a cloud key **or** an explicit
