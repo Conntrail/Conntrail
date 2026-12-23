@@ -225,6 +225,8 @@ def _fake_suggestion(status: str = "recommended", diff: str = "-old\n+new"):
         holdout={"n": 5, "baseline_mean": 0.0, "candidate_mean": 1.0, "delta": 1.0, "p_value": 0.03125, "alpha": 0.05},
         gate={"passed": status == "recommended", "reasons": []},
         created_at="2026-12-22T00:00:00+00:00",
+        schema_version="1",
+        manifest={"split_sizes": {"trainset": 1, "valset": 1, "holdout": 5}},
     )
 
 
@@ -383,6 +385,10 @@ def test_suggest_posts_attempts_and_suggestion_when_collector_url_set(
     assert attempt_payload["latency_ms"] == 12.5
     assert calls[1]["json"]["suggestion_id"] == "s-1"
     assert calls[1]["json"]["status"] == "recommended"
+    assert calls[1]["json"]["schema_version"] == "1"
+    assert calls[1]["json"]["manifest"] == {
+        "split_sizes": {"trainset": 1, "valset": 1, "holdout": 5}
+    }
 
 
 def test_suggest_collector_failure_still_writes_local_output(

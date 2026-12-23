@@ -205,3 +205,25 @@ def test_suggestions_require_api_key_when_enabled(tmp_path, monkeypatch):
         assert auth_client.get(
             "/v1/gepa-suggestions", params={"run_id": "run-1"}, headers=headers
         ).status_code == 200
+
+
+def test_suggestion_provenance_round_trips(client):
+    payload = _suggestion_payload()
+    payload["schema_version"] = "1"
+    payload["manifest"] = {
+        "split_sizes": {"trainset": 18, "valset": 6, "holdout": 24},
+        "reflection_model": "openrouter/deepseek/deepseek-v4.1-flash",
+    }
+    assert client.post("/v1/gepa-suggestions", json=payload).status_code == 201
+    got = client.get("/v1/gepa-suggestions", params={"run_id": "run-1"}).json()["suggestions"][0]
+    assert got["schema_version"] == "1"
+    assert got["manifest"] == payload["manifest"]
+
+
+def test_legacy_suggestion_payload_defaults_provenance(client):
+    payload = _suggestion_payload()
+    assert "schema_version" not in payload and "manifest" not in payload
+    assert client.post("/v1/gepa-suggestions", json=payload).status_code == 201
+    got = client.get("/v1/gepa-suggestions", params={"run_id": "run-1"}).json()["suggestions"][0]
+    assert got["schema_version"] == "1"
+    assert got["manifest"] == {}

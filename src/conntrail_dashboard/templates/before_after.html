@@ -25,7 +25,7 @@ prompt candidate the optimizer scored — including the accuracy / cost trade-of
     <div class="suggestion-head">
       <span class="suggestion-status">{{ s.status }}</span>
       <strong>{{ s.target_name }}</strong>
-      <span class="suggestion-meta">run <code>{{ s.run_id }}</code> &middot; {{ s.created_at }}</span>
+      <span class="suggestion-meta">run <code>{{ s.run_id }}</code> &middot; schema v{{ s.schema_version or "1" }} &middot; {{ s.created_at }}</span>
     </div>
     {% if s.diff %}
     <pre class="prompt-preview suggestion-diff">{{ s.diff }}</pre>
@@ -40,6 +40,16 @@ prompt candidate the optimizer scored — including the accuracy / cost trade-of
       {% if h.get("baseline_errors") or h.get("candidate_errors") %}
       <dt>Holdout errors</dt>
       <dd>seed {{ h.get("baseline_errors", 0) }}, candidate {{ h.get("candidate_errors", 0) }}</dd>
+      {% endif %}
+      {% if s.get("manifest") %}
+      {% set m = s.manifest %}
+      <dt>Run manifest</dt>
+      <dd>
+        {% if m.get("split_sizes") %}splits {{ m.split_sizes.get("trainset", 0) }}/{{ m.split_sizes.get("valset", 0) }}/{{ m.split_sizes.get("holdout", 0) }} &middot;{% endif %}
+        {% if m.get("split_sha256") %}sha256 train {{ (m.split_sha256.get("trainset") or "")[:12] }} / val {{ (m.split_sha256.get("valset") or "")[:12] }} / holdout {{ (m.split_sha256.get("holdout") or "")[:12] }} &middot;{% endif %}
+        {% if m.get("reflection_model") %}reflection {{ m.reflection_model }} &middot;{% endif %}
+        {% if m.get("budget") %}budget {% for k, v in m.budget.items() %}{{ k }}={{ v }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+      </dd>
       {% endif %}
       <dt>Gate</dt>
       <dd>{% if s.gate.passed %}passed{% else %}not passed{% endif %}{% if s.gate.reasons %}: {{ s.gate.reasons|join("; ") }}{% endif %}</dd>

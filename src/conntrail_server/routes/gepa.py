@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from conntrail_server.auth import require_api_key
 from conntrail_server.models import TraceRecordModel
@@ -80,6 +80,8 @@ class GepaSuggestionIn(BaseModel):
     holdout: dict[str, Any]
     gate: dict[str, Any]
     created_at: str | None = None
+    schema_version: str = "1"
+    manifest: dict[str, Any] = Field(default_factory=dict)
 
     def to_store_dict(self) -> dict[str, Any]:
         return self.model_dump()
@@ -103,6 +105,8 @@ class GepaSuggestionOut(BaseModel):
     holdout: dict[str, Any]
     gate: dict[str, Any]
     created_at: str
+    schema_version: str = "1"
+    manifest: dict[str, Any] = Field(default_factory=dict)
 
 
 class GepaSuggestionListResponse(BaseModel):

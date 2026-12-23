@@ -70,9 +70,11 @@ _GEPA_SUGGESTION_COLUMNS = (
     "holdout",
     "gate",
     "created_at",
+    "schema_version",
+    "manifest",
 )
 
-_GEPA_SUGGESTION_JSON_COLUMNS = {"metrics", "constraints", "holdout", "gate"}
+_GEPA_SUGGESTION_JSON_COLUMNS = {"metrics", "constraints", "holdout", "gate", "manifest"}
 
 
 class TraceStore:

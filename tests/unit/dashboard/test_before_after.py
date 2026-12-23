@@ -429,6 +429,18 @@ def _suggestion(
         },
         "gate": {"passed": status == "recommended", "reasons": reasons or []},
         "created_at": "2026-12-22T00:00:00+00:00",
+        "schema_version": "1",
+        "manifest": {
+            "schema_version": "1",
+            "split_sizes": {"trainset": 18, "valset": 6, "holdout": 24},
+            "split_sha256": {
+                "trainset": "a" * 64,
+                "valset": "b" * 64,
+                "holdout": "c" * 64,
+            },
+            "reflection_model": "openrouter/deepseek/deepseek-v4.1-flash",
+            "budget": {"max_metric_calls": 24, "num_threads": 1},
+        },
     }
 
 
@@ -458,6 +470,10 @@ def test_renders_recommended_suggestion_panel(client_with):
     assert "Holdout improved with fewer fragile decisions." in body
     assert "p=" in body
     assert "0.0312" in body
+    assert "schema v1" in body
+    assert "Run manifest" in body
+    assert "18" in body
+    assert "deepseek" in body
     assert "Original prompt." in body
     assert "Optimized prompt." in body
 
@@ -508,3 +524,18 @@ def test_suggestion_html_escapes_diff_and_rationale(client_with):
     body = client.get("/before-after", params={"run_id": "run-1"}).text
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in body
     assert "<script>alert(1)</script>" not in body
+
+
+def test_legacy_suggestion_without_provenance_renders_defaults(client_with):
+    legacy = _suggestion()
+    legacy.pop("schema_version")
+    legacy.pop("manifest")
+    client, _ = client_with(
+        {"run-1": _run_with_attempts()},
+        {"run-1": {"run_id": "run-1", "suggestions": [legacy]}},
+    )
+    resp = client.get("/before-after", params={"run_id": "run-1"})
+    assert resp.status_code == 200
+    body = resp.text
+    assert "schema v1" in body
+    assert "Run manifest" not in body
