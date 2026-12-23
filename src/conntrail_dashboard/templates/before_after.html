@@ -1,16 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Before/After — Conntrail{% endblock %}
 {% block content %}
-<h1>Before / After</h1>
-{% if selected_run_title %}<p class="run-process-title">{{ selected_run_title }}</p>{% endif %}
-<p class="subtitle">Compares a CPE-GEPA run's <strong>seed prompt</strong> with its
-<strong>best candidate</strong> (highest mean task accuracy, cheaper on ties), and lists every
-prompt candidate the optimizer scored — including the accuracy / cost trade-off.</p>
-
-<form class="filters" method="get" action="/before-after">
-  <input type="text" name="run_id" placeholder="run_id" value="{{ run_id or '' }}" required>
-  <button type="submit">Load run</button>
-</form>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">CPE-GEPA</p>
+    <h1>Before / After</h1>
+    {% if selected_run_title %}<p class="run-process-title">{{ selected_run_title }}</p>{% endif %}
+    <p class="page-sub">Compares a run's <strong>seed prompt</strong> with its
+    <strong>best candidate</strong> (highest mean task accuracy, cheaper on ties), with every
+    scored prompt candidate and its accuracy / cost trade-off.</p>
+  </div>
+  <form class="filters run-lookup" method="get" action="/before-after">
+    <input type="text" name="run_id" placeholder="run_id" value="{{ run_id or '' }}" required aria-label="Run id">
+    <button type="submit">Load run</button>
+  </form>
+</div>
 
 {% if recent_runs %}
 <section class="recent-runs" aria-label="Most recent GEPA runs">
@@ -50,7 +54,10 @@ prompt candidate the optimizer scored — including the accuracy / cost trade-of
       <span class="suggestion-meta">run <code>{{ s.run_id }}</code> &middot; schema v{{ s.schema_version or "1" }} &middot; {{ s.created_at }}</span>
     </div>
     {% if s.diff %}
-    <pre class="prompt-preview suggestion-diff">{{ s.diff }}</pre>
+    <details class="disclosure">
+      <summary>Prompt diff</summary>
+      <pre class="prompt-preview suggestion-diff">{{ s.diff }}</pre>
+    </details>
     {% endif %}
     <p class="suggestion-rationale">{{ s.rationale }}</p>
     {% set h = s.holdout %}
@@ -96,7 +103,7 @@ prompt candidate the optimizer scored — including the accuracy / cost trade-of
 {% endif %}
 
 {% if seed and best %}
-<p class="subtitle">{{ num_attempts }} attempts across {{ num_candidates }} prompt candidate(s)
+<p class="run-summary">{{ num_attempts }} attempts across {{ num_candidates }} prompt candidate(s)
 for run <code>{{ run_id }}</code>.</p>
 
 {% if best_is_seed %}
@@ -107,7 +114,7 @@ for run <code>{{ run_id }}</code>.</p>
   <div class="attempt-card">
     <h2>Seed prompt {% if seed.is_best %}<span class="badge badge-confident">best</span>{% endif %}</h2>
     <pre class="prompt-preview">{{ seed.prompt_candidate }}</pre>
-    <dl class="trace-meta">
+    <dl class="trace-meta compact-meta">
       <dt>Mean task score</dt><dd>{{ "%.3f"|format(seed.mean_score) if seed.mean_score is not none else "—" }}</dd>
       <dt>Mean entropy</dt><dd>{{ "%.3f"|format(seed.mean_entropy) if seed.mean_entropy is not none else "—" }}</dd>
       <dt>Confident / boundary / fragile</dt>
@@ -123,7 +130,7 @@ for run <code>{{ run_id }}</code>.</p>
   <div class="attempt-card">
     <h2>Best candidate {% if best.is_seed %}<span class="badge badge-confident">= seed</span>{% endif %}</h2>
     <pre class="prompt-preview">{{ best.prompt_candidate }}</pre>
-    <dl class="trace-meta">
+    <dl class="trace-meta compact-meta">
       <dt>Mean task score</dt><dd>{{ "%.3f"|format(best.mean_score) if best.mean_score is not none else "—" }}</dd>
       <dt>Mean entropy</dt><dd>{{ "%.3f"|format(best.mean_entropy) if best.mean_entropy is not none else "—" }}</dd>
       <dt>Confident / boundary / fragile</dt>
@@ -137,53 +144,59 @@ for run <code>{{ run_id }}</code>.</p>
   </div>
 </div>
 
-<h2>Delta (best &minus; seed)</h2>
-<dl class="trace-meta">
-  <dt>Mean task score</dt>
-  <dd>{{ "%+.3f"|format(deltas.mean_score) if deltas.mean_score is not none else "—" }}</dd>
-  <dt>Mean entropy</dt>
-  <dd>{{ "%+.3f"|format(deltas.mean_entropy) if deltas.mean_entropy is not none else "—" }}</dd>
-  <dt>Fragile count</dt><dd>{{ "%+d"|format(deltas.fragile_count) }}</dd>
-  <dt>Confident count</dt><dd>{{ "%+d"|format(deltas.confident_count) }}</dd>
-  <dt>Input tokens / attempt</dt>
-  <dd>{{ "%+.0f"|format(deltas.mean_input_tokens) if deltas.mean_input_tokens is not none else "—" }}</dd>
-  <dt>Output tokens / attempt</dt>
-  <dd>{{ "%+.0f"|format(deltas.mean_output_tokens) if deltas.mean_output_tokens is not none else "—" }}</dd>
-  <dt>Estimated cost</dt>
-  <dd>{{ "%+.6f"|format(deltas.mean_cost_usd) if deltas.mean_cost_usd is not none else "—" }}</dd>
-</dl>
+<section class="panel delta-panel">
+  <h2>Delta (best &minus; seed)</h2>
+  <dl class="trace-meta delta-grid">
+    <dt>Mean task score</dt>
+    <dd>{{ "%+.3f"|format(deltas.mean_score) if deltas.mean_score is not none else "—" }}</dd>
+    <dt>Mean entropy</dt>
+    <dd>{{ "%+.3f"|format(deltas.mean_entropy) if deltas.mean_entropy is not none else "—" }}</dd>
+    <dt>Fragile count</dt><dd>{{ "%+d"|format(deltas.fragile_count) }}</dd>
+    <dt>Confident count</dt><dd>{{ "%+d"|format(deltas.confident_count) }}</dd>
+    <dt>Input tokens / attempt</dt>
+    <dd>{{ "%+.0f"|format(deltas.mean_input_tokens) if deltas.mean_input_tokens is not none else "—" }}</dd>
+    <dt>Output tokens / attempt</dt>
+    <dd>{{ "%+.0f"|format(deltas.mean_output_tokens) if deltas.mean_output_tokens is not none else "—" }}</dd>
+    <dt>Estimated cost</dt>
+    <dd>{{ "%+.6f"|format(deltas.mean_cost_usd) if deltas.mean_cost_usd is not none else "—" }}</dd>
+  </dl>
+</section>
 
-<h2>Candidates ({{ num_candidates }})</h2>
-<table class="trace-table">
-  <thead>
-    <tr>
-      <th>#</th>
-      <th>Attempts</th>
-      <th>Mean score</th>
-      <th>Mean entropy</th>
-      <th>Tokens/attempt</th>
-      <th>Cost/attempt</th>
-      <th>Prompt</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for c in candidates %}
-    <tr>
-      <td>
-        {{ loop.index0 }}
-        {% if c.is_seed %}<span class="badge badge-confident">seed</span>{% endif %}
-        {% if c.is_best and not c.is_seed %}<span class="badge badge-fragile">best</span>{% endif %}
-      </td>
-      <td>{{ c.num_attempts }}</td>
-      <td>{{ "%.3f"|format(c.mean_score) if c.mean_score is not none else "—" }}</td>
-      <td>{{ "%.3f"|format(c.mean_entropy) if c.mean_entropy is not none else "—" }}</td>
-      <td>{{ "%.0f"|format(c.mean_input_tokens) }} / {{ "%.0f"|format(c.mean_output_tokens) }}</td>
-      <td>{% if c.mean_cost_usd is not none %}${{ "%.6f"|format(c.mean_cost_usd) }}{% else %}—{% endif %}</td>
-      <td><pre class="prompt-preview">{{ c.prompt_candidate }}</pre></td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<section class="panel">
+  <h2>Candidates ({{ num_candidates }})</h2>
+  <div class="table-wrap">
+  <table class="trace-table compact-table candidates-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Attempts</th>
+        <th>Mean score</th>
+        <th>Mean entropy</th>
+        <th>Tokens/attempt</th>
+        <th>Cost/attempt</th>
+        <th>Prompt</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in candidates %}
+      <tr>
+        <td>
+          {{ loop.index0 }}
+          {% if c.is_seed %}<span class="badge badge-confident">seed</span>{% endif %}
+          {% if c.is_best and not c.is_seed %}<span class="badge badge-fragile">best</span>{% endif %}
+        </td>
+        <td class="mono">{{ c.num_attempts }}</td>
+        <td class="mono">{{ "%.3f"|format(c.mean_score) if c.mean_score is not none else "—" }}</td>
+        <td class="mono">{{ "%.3f"|format(c.mean_entropy) if c.mean_entropy is not none else "—" }}</td>
+        <td class="mono">{{ "%.0f"|format(c.mean_input_tokens) }} / {{ "%.0f"|format(c.mean_output_tokens) }}</td>
+        <td class="mono">{% if c.mean_cost_usd is not none %}${{ "%.6f"|format(c.mean_cost_usd) }}{% else %}—{% endif %}</td>
+        <td><pre class="prompt-preview">{{ c.prompt_candidate }}</pre></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
 {% elif not suggestions %}
 <p class="empty">Enter a run_id above — copy it from run_live.py's "Persisting attempts to ..." log line or run summary JSON.</p>
 {% endif %}

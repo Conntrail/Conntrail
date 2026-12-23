@@ -1,111 +1,166 @@
 {% extends "base.html" %}
 {% block title %}{{ trace.node_id }} — Conntrail{% endblock %}
 {% block content %}
-<p><a href="/">&laquo; Back to trace list</a></p>
+<div class="detail-head">
+  <a class="back-link" href="/">&larr; Trace Explorer</a>
+  <div class="title-row">
+    <h1>{{ trace.node_id }}</h1>
+    <span class="badge badge-{{ trace.stability }}">{{ trace.stability }}</span>
+    <span class="status-pill status-{{ trace.status }}"><span class="status-dot status-{{ trace.status }}"></span>{{ trace.status }}</span>
+    <code class="trace-id">{{ trace.trace_id }}</code>
+  </div>
+</div>
 
-<h1>{{ trace.node_id }} <span class="badge badge-{{ trace.stability }}">{{ trace.stability }}</span></h1>
-
-<dl class="trace-meta">
-  <dt>Trace ID</dt><dd><code>{{ trace.trace_id }}</code></dd>
-  <dt>Timestamp</dt><dd>{{ trace.timestamp }}</dd>
-  <dt>Route</dt><dd>{{ trace.original_route }}</dd>
-  <dt>Entropy</dt><dd>{{ "%.3f"|format(trace.entropy_score) }}</dd>
-  <dt>Attribution</dt><dd>{{ trace.attribution_dimension }}</dd>
-  <dt>Counterfactual route</dt><dd>{{ trace.counterfactual_route or "—" }}</dd>
-  <dt>Status</dt><dd>{{ trace.status }}</dd>
+<div class="metric-grid">
+  <div class="metric-card">
+    <span class="metric-label">Route</span>
+    <strong><code>{{ trace.original_route }}</code></strong>
+  </div>
+  <div class="metric-card">
+    <span class="metric-label">Entropy</span>
+    <strong>{{ "%.3f"|format(trace.entropy_score) }}</strong>
+    <span class="metric-sub">{{ trace.stability }}</span>
+  </div>
+  <div class="metric-card">
+    <span class="metric-label">Attribution</span>
+    <strong>{{ trace.attribution_dimension }}</strong>
+    <span class="metric-sub">fixed priority lookup</span>
+  </div>
+  <div class="metric-card">
+    <span class="metric-label">Counterfactual route</span>
+    <strong>{{ trace.counterfactual_route or "—" }}</strong>
+    <span class="metric-sub">first flip route</span>
+  </div>
+  <div class="metric-card metric-card-wide">
+    <span class="metric-label">Timestamp</span>
+    <strong class="mono small-value">{{ trace.timestamp }}</strong>
+  </div>
   {% if trace.status == "error" %}
-  <dt>Error type</dt><dd>{{ trace.error_type }}</dd>
-  <dt>Error message</dt><dd>{{ trace.error_message }}</dd>
-  <dt>Failure category</dt><dd>{{ trace.failure_category or "—" }}</dd>
+  <div class="metric-card metric-card-error">
+    <span class="metric-label">Failure</span>
+    <strong>{{ trace.error_type or "—" }}</strong>
+    <span class="metric-sub">{{ trace.failure_category or "unclassified" }}</span>
+  </div>
   {% endif %}
-</dl>
+</div>
 
-<h2>Summary</h2>
-<p>{{ trace.plain_language_summary }}</p>
-<p class="trace-explainer">Entropy 0.00 means every variant took the same route; 1.00 means every variant routed differently. Attribution is a fixed priority lookup (opposite, then neutral, then similar), not a causal claim; the counterfactual route is the route actually produced under the first variant that flipped.</p>
+{% if trace.status == "error" %}
+<div class="trace-note">
+  <strong>Node error:</strong> {{ trace.error_message or "no error message recorded" }}
+  <span class="trace-note-sub">Failure category: {{ trace.failure_category or "—" }}. The error was recorded and re-raised to the caller.</span>
+</div>
+{% endif %}
 
 {% set token_usage = trace.get("token_usage") %}
 {% set cost_usd = trace.get("cost_usd") %}
 {% set latency_ms = trace.get("latency_ms") %}
 {% set overhead = trace.get("analysis_overhead") %}
 {% set findings = trace.get("cost_findings") %}
-{% if token_usage or cost_usd is not none or latency_ms is not none %}
-<h2>Cost</h2>
-<dl class="trace-meta">
-  {% if token_usage %}
-  <dt>LLM calls</dt><dd>{{ token_usage.llm_call_count }}</dd>
-  <dt>Models</dt><dd>{{ token_usage.models|join(", ") or "—" }}</dd>
-  <dt>Input tokens</dt>
-  <dd>{{ token_usage.input_tokens }}{% if token_usage.cached_input_tokens %} ({{ token_usage.cached_input_tokens }} served from cache){% endif %}</dd>
-  {% if token_usage.cache_write_tokens %}
-  <dt>Cache writes</dt><dd>{{ token_usage.cache_write_tokens }} tokens written{% if not token_usage.cached_input_tokens %}, never read this trace{% endif %}</dd>
-  {% endif %}
-  <dt>Output tokens</dt><dd>{{ token_usage.output_tokens }}</dd>
-  {% endif %}
-  {% if cost_usd is not none %}
-  <dt>Estimated cost</dt><dd>${{ "%.6f"|format(cost_usd) }}</dd>
-  {% endif %}
-  {% if latency_ms is not none %}
-  <dt>Latency</dt><dd>{{ "%.1f ms"|format(latency_ms) }}</dd>
-  {% endif %}
-</dl>
-{% endif %}
+{% set has_side = token_usage or cost_usd is not none or latency_ms is not none or overhead or findings %}
+<div class="detail-columns{% if not has_side %} single{% endif %}">
+  <div class="detail-main">
+    <section class="panel">
+      <h2>Summary</h2>
+      <p class="summary-line">{{ trace.plain_language_summary }}</p>
+      <p class="trace-explainer">Entropy 0.00 means every variant took the same route; 1.00 means every variant routed differently. Attribution is a fixed priority lookup (opposite, then neutral, then similar), not a causal claim; the counterfactual route is the route actually produced under the first variant that flipped.</p>
+    </section>
 
-{% if overhead %}
-<h2>Analysis overhead (Conntrail's own cost)</h2>
-<dl class="trace-meta">
-  <dt>Re-run tokens</dt><dd>{{ overhead.total_tokens }} ({{ overhead.input_tokens }} in / {{ overhead.output_tokens }} out)</dd>
-  {% if overhead.retries %}
-  <dt>Rate-limit retries</dt><dd>{{ overhead.retries }}</dd>
-  {% endif %}
-  {% if overhead.latency_ms is not none %}
-  <dt>Re-run latency</dt><dd>{{ "%.1f ms"|format(overhead.latency_ms) }}</dd>
-  {% endif %}
-  {% if overhead.cost_usd is not none %}
-  <dt>Overhead cost</dt><dd>${{ "%.6f"|format(overhead.cost_usd) }}</dd>
-  {% endif %}
-</dl>
-{% endif %}
+    <section class="panel">
+      <h2>Original input</h2>
+      <pre>{{ trace.original_input }}</pre>
+    </section>
 
-{% if findings %}
-<h2>Cost findings</h2>
-<ul class="cost-findings">
-  {% for f in findings %}
-  <li>
-    <span class="badge badge-{{ "fragile" if f.severity == "warning" else "confident" }}">{{ f.severity }}</span>
-    <strong>{{ f.dimension }}</strong> — {{ f.evidence }}
-    <br><em>{{ f.recommendation }}</em>
-  </li>
-  {% endfor %}
-</ul>
-{% endif %}
+    <section class="panel">
+      <h2>Contrast inputs and routes</h2>
+      {% if trace.status == "error" %}
+      <div class="trace-note">
+        <strong>No contrast inputs were generated for this trace.</strong>
+        The node raised before contrast variants could be generated; the error was recorded and re-raised to the caller. The original input above was the input tested.
+      </div>
+      {% else %}
+      <p class="trace-explainer">Conntrail generated these three perturbed inputs and re-ran the node on each one alongside the original input.</p>
+      {% set routes = trace.raw_outputs or {} %}
+      {% set contrasts = trace.raw_contrasts or {} %}
+      <div class="table-wrap">
+      <table class="trace-table contrast-table compact-table">
+        <thead><tr><th>Variant</th><th>Input tested</th><th>Route</th><th>Result</th></tr></thead>
+        <tbody>
+          {% for name, label in [("similar", "Similar"), ("neutral", "Neutral"), ("opposite", "Opposite")] %}
+          {% set route = routes.get(name, "unknown") %}
+          <tr>
+            <td class="nowrap">{{ label }}</td>
+            <td>{{ contrasts.get(name, "") or "—" }}</td>
+            <td><code>{{ route }}</code></td>
+            <td><span class="res {{ 'holds' if route == trace.original_route else 'flipped' }}">{{ "holds" if route == trace.original_route else "flipped" }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </section>
+  </div>
 
-<h2>Original input</h2>
-<pre>{{ trace.original_input }}</pre>
+  {% if has_side %}
+  <aside class="detail-side">
+    {% if token_usage or cost_usd is not none or latency_ms is not none %}
+    <section class="panel">
+      <h2>Cost</h2>
+      <dl class="trace-meta">
+        {% if token_usage %}
+        <dt>LLM calls</dt><dd>{{ token_usage.llm_call_count }}</dd>
+        <dt>Models</dt><dd>{{ token_usage.models|join(", ") or "—" }}</dd>
+        <dt>Input tokens</dt>
+        <dd>{{ token_usage.input_tokens }}{% if token_usage.cached_input_tokens %} ({{ token_usage.cached_input_tokens }} cached){% endif %}</dd>
+        {% if token_usage.cache_write_tokens %}
+        <dt>Cache writes</dt><dd>{{ token_usage.cache_write_tokens }} tokens{% if not token_usage.cached_input_tokens %} · never read{% endif %}</dd>
+        {% endif %}
+        <dt>Output tokens</dt><dd>{{ token_usage.output_tokens }}</dd>
+        {% endif %}
+        {% if cost_usd is not none %}
+        <dt>Estimated cost</dt><dd>${{ "%.6f"|format(cost_usd) }}</dd>
+        {% endif %}
+        {% if latency_ms is not none %}
+        <dt>Latency</dt><dd>{{ "%.1f ms"|format(latency_ms) }}</dd>
+        {% endif %}
+      </dl>
+    </section>
+    {% endif %}
 
-<h2>Contrast inputs and routes</h2>
-{% if trace.status == "error" %}
-<div class="trace-note">
-  <strong>No contrast inputs were generated for this trace.</strong>
-  The node raised before contrast variants could be generated; the error was recorded and re-raised to the caller. The original input above was the input tested.
+    {% if overhead %}
+    <section class="panel">
+      <h2>Analysis overhead</h2>
+      <dl class="trace-meta">
+        <dt>Re-run tokens</dt><dd>{{ overhead.total_tokens }} ({{ overhead.input_tokens }} in / {{ overhead.output_tokens }} out)</dd>
+        {% if overhead.retries %}
+        <dt>Rate-limit retries</dt><dd>{{ overhead.retries }}</dd>
+        {% endif %}
+        {% if overhead.latency_ms is not none %}
+        <dt>Re-run latency</dt><dd>{{ "%.1f ms"|format(overhead.latency_ms) }}</dd>
+        {% endif %}
+        {% if overhead.cost_usd is not none %}
+        <dt>Overhead cost</dt><dd>${{ "%.6f"|format(overhead.cost_usd) }}</dd>
+        {% endif %}
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if findings %}
+    <section class="panel">
+      <h2>Cost findings</h2>
+      <ul class="cost-findings">
+        {% for f in findings %}
+        <li>
+          <span class="badge badge-{{ "fragile" if f.severity == "warning" else "confident" }}">{{ f.severity }}</span>
+          <strong>{{ f.dimension }}</strong>
+          <p>{{ f.evidence }}</p>
+          <em>{{ f.recommendation }}</em>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </aside>
+  {% endif %}
 </div>
-{% else %}
-<p class="trace-explainer">Conntrail generated these three perturbed inputs and re-ran the node on each one alongside the original input.</p>
-{% set routes = trace.raw_outputs or {} %}
-{% set contrasts = trace.raw_contrasts or {} %}
-<table class="trace-table contrast-table">
-  <thead><tr><th>Variant</th><th>Input tested</th><th>Route</th><th>Result</th></tr></thead>
-  <tbody>
-    {% for name, label in [("similar", "Similar"), ("neutral", "Neutral"), ("opposite", "Opposite")] %}
-    {% set route = routes.get(name, "unknown") %}
-    <tr>
-      <td>{{ label }}</td>
-      <td>{{ contrasts.get(name, "") or "—" }}</td>
-      <td>{{ route }}</td>
-      <td class="{{ 'holds' if route == trace.original_route else 'flipped' }}">{{ "holds" if route == trace.original_route else "flipped" }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% endif %}
 {% endblock %}

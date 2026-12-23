@@ -1,4 +1,5 @@
 {% if selected_category %}
+<div class="table-wrap">
 <table class="trace-table">
   <thead>
     <tr>
@@ -11,9 +12,9 @@
   <tbody>
     {% for t in traces %}
     <tr>
-      <td><a href="/traces/{{ t.trace_id }}">{{ t.node_id }}</a></td>
-      <td>{{ t.timestamp }}</td>
-      <td>{{ t.error_type or "—" }}</td>
+      <td><a href="/traces/{{ t.trace_id }}"><strong>{{ t.node_id }}</strong></a></td>
+      <td class="mono muted-cell nowrap">{{ t.timestamp }}</td>
+      <td><span class="chip chip-failure">{{ t.error_type or "—" }}</span></td>
       <td>{{ t.error_message or "—" }}</td>
     </tr>
     {% else %}
@@ -21,6 +22,7 @@
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
 <p class="empty">Select a category above to see its traces.</p>
 {% endif %}

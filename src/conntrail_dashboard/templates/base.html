@@ -9,15 +9,16 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/">Conntrail</a>
+    <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>Conntrail <span class="brand-tag">dashboard</span></a>
+    {% set current_path = request.url.path if request else "" %}
     <nav>
-      <a href="/">Trace Explorer</a>
-      <a href="/failures">Failures</a>
-      <a href="/cost">Cost</a>
-      <a href="/before-after">Before/After</a>
+      <a href="/"{% if current_path == "/" %} class="active"{% endif %}>Trace Explorer</a>
+      <a href="/failures"{% if current_path == "/failures" %} class="active"{% endif %}>Failures</a>
+      <a href="/cost"{% if current_path == "/cost" %} class="active"{% endif %}>Cost</a>
+      <a href="/before-after"{% if current_path == "/before-after" %} class="active"{% endif %}>Before/After</a>
     </nav>
   </header>
-  <main>
+  <main class="page">
     {% block content %}{% endblock %}
   </main>
 </body>

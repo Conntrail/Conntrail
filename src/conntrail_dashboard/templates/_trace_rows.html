@@ -1,3 +1,4 @@
+<div class="table-wrap">
 <table class="trace-table">
   <thead>
     <tr>
@@ -14,20 +15,21 @@
   <tbody>
     {% for t in traces %}
     <tr class="status-{{ t.status }}">
-      <td><a href="/traces/{{ t.trace_id }}">{{ t.node_id }}</a></td>
-      <td>{{ t.timestamp }}</td>
-      <td>{{ t.original_route }}</td>
+      <td><a href="/traces/{{ t.trace_id }}"><strong>{{ t.node_id }}</strong></a></td>
+      <td class="mono muted-cell nowrap">{{ t.timestamp }}</td>
+      <td><code>{{ t.original_route }}</code></td>
       <td><span class="badge badge-{{ t.stability }}">{{ t.stability }}</span></td>
-      <td>{{ "%.2f"|format(t.entropy_score) }}</td>
-      <td>{% if t.get("cost_usd") is not none %}${{ "%.4f"|format(t.cost_usd) }}{% else %}—{% endif %}</td>
-      <td>{{ t.status }}</td>
-      <td>{{ t.failure_category or "—" }}</td>
+      <td class="mono">{{ "%.2f"|format(t.entropy_score) }}</td>
+      <td class="mono">{% if t.get("cost_usd") is not none %}${{ "%.4f"|format(t.cost_usd) }}{% else %}—{% endif %}</td>
+      <td><span class="status-dot status-{{ t.status }}"></span>{{ t.status }}</td>
+      <td>{% if t.failure_category and t.failure_category != "none" %}<span class="chip chip-failure">{{ t.failure_category }}</span>{% else %}<span class="muted-cell">—</span>{% endif %}</td>
     </tr>
     {% else %}
     <tr><td colspan="8" class="empty">No traces match the current filters.</td></tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
 
 <div class="pagination">
   {% set prev_offset = offset - limit %}

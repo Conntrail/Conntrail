@@ -1,13 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Cost — Conntrail{% endblock %}
 {% block content %}
-<h1>Cost</h1>
-<p class="subtitle">Per-node token usage, cache efficiency, and estimated cost over the
-last {{ scanned_traces }} traces. Cost figures are estimates from the SDK's price
-table — treat them as signals, not invoices.</p>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Cost telemetry</p>
+    <h1>Cost</h1>
+    <p class="page-sub">Per-node token usage, cache efficiency, and estimated cost over the
+    last {{ scanned_traces }} traces. Cost figures are estimates from the SDK's price
+    table — treat them as signals, not invoices.</p>
+  </div>
+</div>
 
 {% if nodes %}
-<table class="trace-table">
+<div class="table-wrap">
+<table class="trace-table compact-table">
   <thead>
     <tr>
       <th>Node</th>
@@ -26,50 +32,55 @@ table — treat them as signals, not invoices.</p>
   <tbody>
     {% for n in nodes %}
     <tr>
-      <td>{{ n.node_id }}</td>
-      <td>{{ n.trace_count }}</td>
-      <td>{{ n.llm_call_count or "—" }}</td>
-      <td>{{ n.input_tokens or "—" }}</td>
-      <td>
+      <td><strong>{{ n.node_id }}</strong></td>
+      <td class="mono">{{ n.trace_count }}</td>
+      <td class="mono">{{ n.llm_call_count or "—" }}</td>
+      <td class="mono">{{ n.input_tokens or "—" }}</td>
+      <td class="mono">
         {% if n.cache_hit_ratio is not none %}{{ "%.0f%%"|format(n.cache_hit_ratio * 100) }}{% else %}—{% endif %}
       </td>
-      <td>{{ n.cache_write_tokens or "—" }}</td>
-      <td>{{ n.output_tokens or "—" }}</td>
-      <td>{% if n.total_cost_usd %}${{ "%.4f"|format(n.total_cost_usd) }}{% else %}—{% endif %}</td>
-      <td>
+      <td class="mono">{{ n.cache_write_tokens or "—" }}</td>
+      <td class="mono">{{ n.output_tokens or "—" }}</td>
+      <td class="mono">{% if n.total_cost_usd %}${{ "%.4f"|format(n.total_cost_usd) }}{% else %}—{% endif %}</td>
+      <td class="mono">
         {% if n.mean_cost_usd is not none %}${{ "%.6f"|format(n.mean_cost_usd) }}{% else %}—{% endif %}
       </td>
-      <td>
+      <td class="mono">
         {% if n.mean_latency_ms is not none %}{{ "%.1f ms"|format(n.mean_latency_ms) }}{% else %}—{% endif %}
       </td>
-      <td>{{ n.cost_warning_count or "—" }}</td>
+      <td>{% if n.cost_warning_count %}<span class="chip chip-failure">{{ n.cost_warning_count }} warning{{ "s" if n.cost_warning_count != 1 else "" }}</span>{% else %}—{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
 <p class="empty">No cost telemetry yet — traces produced with capture_cost=True
 (the default) report tokens, cache hits, and estimated cost here.</p>
 {% endif %}
 
 {% if shared_prompt_blocks %}
-<h2>Shared instruction blocks across nodes</h2>
-<p class="subtitle">The same instruction block (by content fingerprint) is sent by
-multiple nodes — a shared, cacheable prefix candidate. Keeping it byte-identical
-and first in each prompt lets every node reuse the same cached KV state.</p>
-<table class="trace-table">
-  <thead>
-    <tr><th>Block hash</th><th>Nodes</th><th>Occurrences</th></tr>
-  </thead>
-  <tbody>
-    {% for b in shared_prompt_blocks %}
-    <tr>
-      <td><code>{{ b.hash }}</code></td>
-      <td>{{ b.node_ids|join(", ") }}</td>
-      <td>{{ b.occurrences }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<section class="panel">
+  <h2>Shared instruction blocks across nodes</h2>
+  <p class="page-sub">The same instruction block (by content fingerprint) is sent by
+  multiple nodes — a shared, cacheable prefix candidate. Keeping it byte-identical
+  and first in each prompt lets every node reuse the same cached KV state.</p>
+  <div class="table-wrap">
+  <table class="trace-table compact-table">
+    <thead>
+      <tr><th>Block hash</th><th>Nodes</th><th>Occurrences</th></tr>
+    </thead>
+    <tbody>
+      {% for b in shared_prompt_blocks %}
+      <tr>
+        <td><code>{{ b.hash }}</code></td>
+        <td>{{ b.node_ids|join(", ") }}</td>
+        <td class="mono">{{ b.occurrences }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
 {% endif %}
 {% endblock %}
