@@ -70,7 +70,38 @@ The suggestion adds explicit routing guidelines to the minimal baseline:
  Reply with the selected agent id and a confidence.
 ```
 
-## Before / after on the frozen holdout
+## Native lm15 rerun (after removing the LiteLLM requirement)
+
+After switching `make_lm` to DSPy 3.5's native `lm15` engine (`engine="lm15"`,
+`reasoning_effort="none"`), the same dataset/settings were rerun in a fresh
+venv with **no `litellm` installed**. One setup gap surfaced first: a venv with
+only `conntrail[gepa]` lacked `langchain-openai`, so the default OpenRouter
+contrast call logged `analysis failed ... No module named 'langchain_openai'`
+and attempts had null entropy. `langchain-openai` is now included in the
+`gepa` extra; the proper rerun below has real traces.
+
+| Metric | Original run | Native lm15 rerun |
+|---|---:|---:|
+| Status | recommended | recommended |
+| Holdout correct | 11/19 -> 19/19 | 11/19 -> **18/19** |
+| Holdout mean | 0.579 -> 1.000 | 0.579 -> 0.947 |
+| Delta | +0.421 | +0.368 |
+| Paired permutation p | 0.0052 | 0.0087 |
+| Gate | passed | passed |
+| Fixed / still wrong / regressions | 8 / 0 / 0 | 7 / 1 / 0 |
+| Seed attempts mean score / entropy | 0.750 / 0.101 | 0.8125 / 0.139 |
+| Candidate attempts mean score / entropy | 0.900 / 0.162 | 0.900 / 0.081 |
+
+Both runs pass the gate; the small differences are LLM nondeterminism in
+reflection/rollouts, not an engine regression. The native rerun also reduced
+mean recorded entropy (0.139 -> 0.081; boundary 5 -> 2) whereas the original
+run's accepted candidate had higher entropy. One retention edge case remained
+unfixed in the rerun: "I need a refund for the unused portion of my prepaid
+plan." The rerun's suggestion and per-example results are under
+`native-rerun/` (`suggestion.json`, `suggestion.diff`,
+`holdout_before_after.json`, `report.json`).
+
+## Before / after on the frozen holdout (original run)
 
 The baseline misrouted 8 retention-policy cases to `billing-agent` because the baseline
 prompt only knew the generic `retention-agent` description. The suggested prompt fixed

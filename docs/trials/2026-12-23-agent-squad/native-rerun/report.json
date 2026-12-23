@@ -1,0 +1,77 @@
+{
+  "trial": "agent-squad-routing-policy-suggestion-native-lm15-rerun",
+  "date": "2026-12-23",
+  "change_tested": "DSPy 3.5 native lm15 engine; no litellm installed",
+  "repo_commit": "c458e63",
+  "models": {
+    "classifier_student": "openai/gpt-4o-mini via OpenRouter",
+    "contrast_and_reflection": "openrouter/deepseek/deepseek-v4.1-flash"
+  },
+  "settings": {
+    "max_metric_calls": 24,
+    "num_threads": 1,
+    "reflection_minibatch_size": 6,
+    "use_merge": false,
+    "skip_perfect_score": false,
+    "cost_weight": 0.0,
+    "alpha": 0.05,
+    "min_holdout": 5
+  },
+  "result": {
+    "suggestion_id": "9ea0f5ab-81e6-40cb-9951-f27d0ad35424",
+    "run_id": "ab4c0fb5-308e-4e2c-9957-e6c193bcce05",
+    "status": "recommended",
+    "holdout": {
+      "n": 19,
+      "baseline_mean": 0.5789473684210527,
+      "candidate_mean": 0.9473684210526315,
+      "delta": 0.3684210526315789,
+      "p_value": 0.0086991300869913,
+      "alpha": 0.05,
+      "passed": true,
+      "min_holdout": 5,
+      "baseline_errors": 0,
+      "candidate_errors": 0,
+      "baseline_correct": 11,
+      "candidate_correct": 18,
+      "fixed_examples": 7,
+      "regressions": 0
+    },
+    "gate_passed": true,
+    "constraint_violations": [],
+    "metrics": {
+      "seed": {
+        "attempts": 16,
+        "mean_task_score": 0.8125,
+        "mean_entropy": 0.1385573241680437,
+        "fragile_count": 0,
+        "boundary_count": 5,
+        "confident_count": 11,
+        "dominant_attribution": "none detected",
+        "total_input_tokens": null,
+        "total_output_tokens": null,
+        "mean_input_tokens": null,
+        "mean_output_tokens": null,
+        "mean_cost_usd": null,
+        "mean_latency_ms": 1326.35625
+      },
+      "candidate": {
+        "attempts": 10,
+        "mean_task_score": 0.9,
+        "mean_entropy": 0.08112781244591329,
+        "fragile_count": 0,
+        "boundary_count": 2,
+        "confident_count": 8,
+        "dominant_attribution": "none detected",
+        "total_input_tokens": null,
+        "total_output_tokens": null,
+        "mean_input_tokens": null,
+        "mean_output_tokens": null,
+        "mean_cost_usd": null,
+        "mean_latency_ms": 1205.77
+      }
+    },
+    "adapter_calls": 70,
+    "recorded_attempts": 32
+  }
+}

@@ -66,5 +66,20 @@
     "dataset": "dataset.json",
     "holdout_before_after": "holdout_before_after.json",
     "harness": "harness.py"
+  },
+  "native_rerun": {
+    "report": "native-rerun/report.json",
+    "status": "recommended",
+    "holdout": {
+      "n": 19,
+      "baseline_correct": 11,
+      "candidate_correct": 18,
+      "baseline_mean": 0.5789473684210527,
+      "candidate_mean": 0.9473684210526315,
+      "delta": 0.3684210526315789,
+      "p_value": 0.0086991300869913,
+      "passed": true
+    },
+    "note": "DSPy 3.5 native lm15 engine; no litellm installed"
   }
 }

@@ -1,0 +1,68 @@
+{
+  "suggestion_id": "9ea0f5ab-81e6-40cb-9951-f27d0ad35424",
+  "run_id": "ab4c0fb5-308e-4e2c-9957-e6c193bcce05",
+  "target_name": "agent_squad_classifier.prompt_template",
+  "baseline_prompt": "You are AgentMatcher. Choose the single best agent id for the user's request from the agent list.\n\n<agents>\n{{AGENT_DESCRIPTIONS}}\n</agents>\n\n<history>\n{{HISTORY}}\n</history>\n\nReply with the selected agent id and a confidence.",
+  "suggested_prompt": "You are AgentMatcher. Choose the single best agent id for the user's request from the agent list.\n\n<agents>\n{{AGENT_DESCRIPTIONS}}\n</agents>\n\n<history>\n{{HISTORY}}\n</history>\n\nRouting rules:\n- If the user reports a security incident, unauthorized access, fraud, or asks for an investigation, choose incident-agent.\n- If the user wants to cancel, pause, close, downgrade, or stop a subscription/account, or says they are considering switching providers, choose retention-agent.\n- If the user asks about a charge, invoice, payment, refund, or billing error, choose billing-agent.\n- If the request involves both billing and retention, prioritize retention-agent when the user's primary intent is to cancel, pause, close, downgrade, or stop service; prioritize billing-agent only when the primary intent is to resolve a payment or billing issue without ending the relationship.\n- For cost-cutting or moving to a free tier, treat it as a downgrade/retention request and choose retention-agent.\n\nReply with the selected agent id and a confidence.",
+  "diff": "--- current/agent_squad_classifier.prompt_template\n+++ suggested/agent_squad_classifier.prompt_template\n@@ -8,4 +8,11 @@\n {{HISTORY}}\n </history>\n \n+Routing rules:\n+- If the user reports a security incident, unauthorized access, fraud, or asks for an investigation, choose incident-agent.\n+- If the user wants to cancel, pause, close, downgrade, or stop a subscription/account, or says they are considering switching providers, choose retention-agent.\n+- If the user asks about a charge, invoice, payment, refund, or billing error, choose billing-agent.\n+- If the request involves both billing and retention, prioritize retention-agent when the user's primary intent is to cancel, pause, close, downgrade, or stop service; prioritize billing-agent only when the primary intent is to resolve a payment or billing issue without ending the relationship.\n+- For cost-cutting or moving to a free tier, treat it as a downgrade/retention request and choose retention-agent.\n+\n Reply with the selected agent id and a confidence.",
+  "status": "recommended",
+  "rationale": "Holdout: seed 0.579 -> candidate 0.947 over n=19 (delta=+0.368, p=0.0087, alpha=0.05).\nGate passed: candidate differs from baseline and meets constraints and the holdout gate.\nSeed attempts (16): mean task score 0.812; mean entropy 0.139, fragile 0, boundary 5, confident 11, dominant attribution none detected\nCandidate attempts (10): mean task score 0.900; mean entropy 0.081, fragile 0, boundary 2, confident 8, dominant attribution none detected\nGEPA feedback excerpt: CPE Analysis (1 routing nodes sampled): Mean entropy: 0.000 | Fragile: 0 | Boundary: 0 | Confident: 1 Primary instability dimension: none detected Routing was stable under paraphrase. The prompt is clear at this decision point.",
+  "metrics": {
+    "seed": {
+      "attempts": 16,
+      "mean_task_score": 0.8125,
+      "mean_entropy": 0.1385573241680437,
+      "fragile_count": 0,
+      "boundary_count": 5,
+      "confident_count": 11,
+      "dominant_attribution": "none detected",
+      "total_input_tokens": null,
+      "total_output_tokens": null,
+      "mean_input_tokens": null,
+      "mean_output_tokens": null,
+      "mean_cost_usd": null,
+      "mean_latency_ms": 1326.35625
+    },
+    "candidate": {
+      "attempts": 10,
+      "mean_task_score": 0.9,
+      "mean_entropy": 0.08112781244591329,
+      "fragile_count": 0,
+      "boundary_count": 2,
+      "confident_count": 8,
+      "dominant_attribution": "none detected",
+      "total_input_tokens": null,
+      "total_output_tokens": null,
+      "mean_input_tokens": null,
+      "mean_output_tokens": null,
+      "mean_cost_usd": null,
+      "mean_latency_ms": 1205.77
+    }
+  },
+  "constraints": {
+    "settings": {
+      "max_chars": 3000,
+      "max_growth": null,
+      "protected": [],
+      "allow_empty": false
+    },
+    "violations": []
+  },
+  "holdout": {
+    "n": 19,
+    "baseline_mean": 0.5789473684210527,
+    "candidate_mean": 0.9473684210526315,
+    "delta": 0.3684210526315789,
+    "p_value": 0.0086991300869913,
+    "alpha": 0.05,
+    "passed": true,
+    "min_holdout": 5,
+    "baseline_errors": 0,
+    "candidate_errors": 0
+  },
+  "gate": {
+    "passed": true,
+    "reasons": []
+  },
+  "created_at": "2026-12-23T04:55:43.887397+00:00"
+}

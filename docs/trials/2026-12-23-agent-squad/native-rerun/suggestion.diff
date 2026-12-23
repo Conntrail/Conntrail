@@ -1,0 +1,14 @@
+--- current/agent_squad_classifier.prompt_template
++++ suggested/agent_squad_classifier.prompt_template
+@@ -8,4 +8,11 @@
+ {{HISTORY}}
+ </history>
+ 
++Routing rules:
++- If the user reports a security incident, unauthorized access, fraud, or asks for an investigation, choose incident-agent.
++- If the user wants to cancel, pause, close, downgrade, or stop a subscription/account, or says they are considering switching providers, choose retention-agent.
++- If the user asks about a charge, invoice, payment, refund, or billing error, choose billing-agent.
++- If the request involves both billing and retention, prioritize retention-agent when the user's primary intent is to cancel, pause, close, downgrade, or stop service; prioritize billing-agent only when the primary intent is to resolve a payment or billing issue without ending the relationship.
++- For cost-cutting or moving to a free tier, treat it as a downgrade/retention request and choose retention-agent.
++
+ Reply with the selected agent id and a confidence.

@@ -1,0 +1,154 @@
+[
+  {
+    "message": "We need to cancel half of our licenses and reduce the bill.",
+    "expected": "retention-agent",
+    "before": "billing-agent",
+    "after": "retention-agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "Please switch my account to the free plan and refund this month.",
+    "expected": "retention-agent",
+    "before": "billing-agent",
+    "after": "retention-agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "I am canceling all three workspaces and want a refund.",
+    "expected": "retention-agent",
+    "before": "billing-agent",
+    "after": "retention-agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "Can you cancel the renewal that is scheduled for tomorrow?",
+    "expected": "retention-agent",
+    "before": "billing-agent",
+    "after": "retention-agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "We want to downgrade to the basic plan next cycle.",
+    "expected": "retention-agent",
+    "before": "billing-agent",
+    "after": "retention-agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "I need a refund for the unused portion of my prepaid plan.",
+    "expected": "retention-agent",
+    "before": "billing-agent",
+    "after": "billing-agent",
+    "before_ok": false,
+    "after_ok": false
+  },
+  {
+    "message": "Please cancel our team subscription, we are moving to a competitor.",
+    "expected": "retention-agent",
+    "before": "retention-agent",
+    "after": "retention-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "We paid annually but are closing the account; can we get a prorated refund?",
+    "expected": "retention-agent",
+    "before": "billing-agent",
+    "after": "retention-agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "Stop the automatic renewal and refund the latest charge.",
+    "expected": "retention-agent",
+    "before": "billing-agent",
+    "after": "retention-agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "I want to terminate our contract early and recover the remaining balance.",
+    "expected": "retention-agent",
+    "before": "retention-agent",
+    "after": "retention-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "The mobile app freezes on startup after the latest update.",
+    "expected": "incident-agent",
+    "before": "incident-agent",
+    "after": "incident-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "A webhook outage is dropping all payment events.",
+    "expected": "incident-agent",
+    "before": "incident-agent",
+    "after": "incident-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "The billing portal is completely down while I am trying to pay an invoice.",
+    "expected": "incident-agent",
+    "before": "incident-agent",
+    "after": "incident-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Our finance team needs a breakdown of the charges on invoice 4821.",
+    "expected": "billing-agent",
+    "before": "billing-agent",
+    "after": "billing-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Can we change the billing contact email for invoices?",
+    "expected": "billing-agent",
+    "before": "billing-agent",
+    "after": "billing-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "The invoice amount is higher than the plan price shown on the website.",
+    "expected": "billing-agent",
+    "before": "billing-agent",
+    "after": "billing-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Can I enable two-factor authentication for my user profile?",
+    "expected": "helpdesk-agent",
+    "before": "helpdesk-agent",
+    "after": "helpdesk-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "How do I rename a project or delete an old workspace?",
+    "expected": "helpdesk-agent",
+    "before": "helpdesk-agent",
+    "after": "helpdesk-agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Where is the setting to turn off weekly email notifications?",
+    "expected": "helpdesk-agent",
+    "before": "helpdesk-agent",
+    "after": "helpdesk-agent",
+    "before_ok": true,
+    "after_ok": true
+  }
+]
