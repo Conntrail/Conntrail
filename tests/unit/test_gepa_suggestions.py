@@ -1,6 +1,10 @@
 """Unit tests for GEPA prompt-suggestion primitives (constraints, gate, diff, schema)."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
 import pytest
 
 from conntrail.gepa.suggestions import (
@@ -203,3 +207,100 @@ def test_prompt_suggestion_rejects_invalid_status():
             gate={},
             created_at="now",
         )
+
+
+def test_run_manifest_has_expected_fields_and_stable_digests():
+    from conntrail.gepa import SUGGESTION_SCHEMA_VERSION, build_run_manifest
+
+    train = [{"case": "b", "resolution": "refund"}, {"case": "a", "resolution": "refund"}]
+    val = [{"case": "v", "resolution": "refund"}]
+    hold = [{"case": f"h{i}", "resolution": "refund"} for i in range(5)]
+    kwargs = dict(
+        target_name="policy.instructions",
+        input_keys=("case",),
+        output_field="resolution",
+        trainset=train,
+        valset=val,
+        holdout=hold,
+        constraints=PromptConstraints(max_chars=200, protected=("must stay",)),
+        alpha=0.05,
+        min_holdout=5,
+        cost_weight=0.1,
+        gepa_kwargs={
+            "max_metric_calls": 24,
+            "reflection_lm": SimpleNamespace(model="openrouter/test"),
+            "num_threads": 1,
+            "secret": "do-not-store",
+        },
+    )
+    first = build_run_manifest(**kwargs)
+    reordered_keys = [
+        {"resolution": "refund", "case": "b"},
+        {"resolution": "refund", "case": "a"},
+    ]
+    second = build_run_manifest(**{**kwargs, "trainset": reordered_keys})
+    reversed_split = build_run_manifest(**{**kwargs, "trainset": list(reversed(train))})
+    assert first["schema_version"] == SUGGESTION_SCHEMA_VERSION == "1"
+    assert first["split_sizes"] == {"trainset": 2, "valset": 1, "holdout": 5}
+    assert len(first["split_sha256"]["trainset"]) == 64
+    assert first["split_sha256"]["trainset"] == second["split_sha256"]["trainset"]
+    assert first["split_sha256"]["trainset"] != reversed_split["split_sha256"]["trainset"]
+    assert first["constraints"] == {
+        "max_chars": 200,
+        "max_growth": None,
+        "protected": ["must stay"],
+        "allow_empty": False,
+    }
+    assert first["gate"] == {"alpha": 0.05, "min_holdout": 5}
+    assert first["budget"] == {"max_metric_calls": 24, "num_threads": 1}
+    assert first["reflection_model"] == "openrouter/test"
+    assert set(first) == {
+        "schema_version",
+        "conntrail_version",
+        "target_name",
+        "input_keys",
+        "output_field",
+        "split_sizes",
+        "split_sha256",
+        "constraints",
+        "gate",
+        "cost_weight",
+        "budget",
+        "reflection_model",
+    }
+    assert "secret" not in first and "do-not-store" not in str(first)
+    json.dumps(first)
+
+
+def test_prompt_suggestion_defaults_legacy_payload_and_validates_manifest():
+    legacy = {
+        "suggestion_id": "s-1",
+        "run_id": "r-1",
+        "target_name": "support.instructions",
+        "baseline_prompt": "old",
+        "suggested_prompt": "new",
+        "diff": "-old\n+new",
+        "status": "recommended",
+        "rationale": "Holdout improved.",
+        "metrics": {"seed": {"attempts": 1}, "candidate": {"attempts": 2}},
+        "constraints": {"settings": {"max_chars": 100}, "violations": []},
+        "holdout": {"n": 5, "delta": 0.5, "p_value": 0.03125},
+        "gate": {"passed": True, "reasons": []},
+        "created_at": "2026-12-22T00:00:00+00:00",
+    }
+    suggestion = PromptSuggestion.from_dict(legacy)
+    assert suggestion.schema_version == "1"
+    assert suggestion.manifest == {}
+    with pytest.raises(ValueError):
+        PromptSuggestion(**{**legacy, "schema_version": "  "})
+    with pytest.raises(ValueError):
+        PromptSuggestion(**{**legacy, "manifest": "not-a-dict"})
+
+
+def test_existing_trial_artifacts_load_with_defaults():
+    root = Path(__file__).resolve().parents[2] / "docs" / "trials"
+    for path in root.rglob("suggestion.json"):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        suggestion = PromptSuggestion.from_dict(data)
+        assert suggestion.schema_version == "1"
+        assert suggestion.manifest == {}

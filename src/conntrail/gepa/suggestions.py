@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import difflib
+import hashlib
 import itertools
 import json
 import random
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
 
 Status = Literal["recommended", "rejected", "no_change"]
 _VALID_STATUSES = ("recommended", "rejected", "no_change")
+SUGGESTION_SCHEMA_VERSION = "1"
 
 
 @dataclass(frozen=True)
@@ -189,6 +191,68 @@ def paired_permutation_test(
     }
 
 
+def _split_digest(rows: list[dict[str, Any]]) -> str:
+    """Stable SHA-256 over a split, preserving order but not dict key order."""
+    canonical = json.dumps(rows, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def build_run_manifest(
+    *,
+    target_name: str,
+    input_keys: tuple[str, ...],
+    output_field: str,
+    trainset: list[dict[str, Any]],
+    valset: list[dict[str, Any]],
+    holdout: list[dict[str, Any]],
+    constraints: PromptConstraints,
+    alpha: float,
+    min_holdout: int,
+    cost_weight: float,
+    gepa_kwargs: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Build a deterministic, secret-free provenance manifest for a suggestion run."""
+    from conntrail import __version__
+
+    kwargs = dict(gepa_kwargs or {})
+    budget_keys = (
+        "max_metric_calls",
+        "max_full_evals",
+        "auto",
+        "num_threads",
+        "reflection_minibatch_size",
+        "use_merge",
+        "skip_perfect_score",
+    )
+    return {
+        "schema_version": SUGGESTION_SCHEMA_VERSION,
+        "conntrail_version": __version__,
+        "target_name": target_name,
+        "input_keys": list(input_keys),
+        "output_field": output_field,
+        "split_sizes": {
+            "trainset": len(trainset),
+            "valset": len(valset),
+            "holdout": len(holdout),
+        },
+        "split_sha256": {
+            "trainset": _split_digest(trainset),
+            "valset": _split_digest(valset),
+            "holdout": _split_digest(holdout),
+        },
+        "constraints": {
+            "max_chars": constraints.max_chars,
+            "max_growth": constraints.max_growth,
+            "protected": list(constraints.protected),
+            "allow_empty": constraints.allow_empty,
+        },
+        "gate": {"alpha": alpha, "min_holdout": min_holdout},
+        "cost_weight": cost_weight,
+        "budget": {key: kwargs[key] for key in budget_keys if key in kwargs},
+        "reflection_model": getattr(kwargs.get("reflection_lm"), "model", None),
+    }
+
+
 def build_unified_diff(baseline: str, candidate: str, target_name: str) -> str:
     """Stable unified diff from the baseline prompt to the candidate prompt."""
     lines = difflib.unified_diff(
@@ -218,12 +282,18 @@ class PromptSuggestion:
     holdout: dict[str, Any]
     gate: dict[str, Any]
     created_at: str
+    schema_version: str = SUGGESTION_SCHEMA_VERSION
+    manifest: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.status not in _VALID_STATUSES:
             raise ValueError(
                 f"status must be one of {_VALID_STATUSES}, got {self.status!r}"
             )
+        if not isinstance(self.schema_version, str) or not self.schema_version.strip():
+            raise ValueError("schema_version must be a non-empty string")
+        if not isinstance(self.manifest, dict):
+            raise ValueError("manifest must be a dict")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

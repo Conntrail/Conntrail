@@ -15,9 +15,11 @@ from .bridge import TraceCollector
 from .optimizer import CPEGEPAOptimizer
 from .schema import PromptAttemptRecord
 from .suggestions import (
+    SUGGESTION_SCHEMA_VERSION,
     PromptAdapter,
     PromptSuggestion,
     PromptTarget,
+    build_run_manifest,
     build_unified_diff,
     constraint_violations,
     paired_permutation_test,
@@ -336,6 +338,19 @@ class PromptSuggestionPipeline:
 
         gepa_kwargs = dict(self.gepa_kwargs or {})
         gepa_kwargs.setdefault("num_threads", 1)
+        manifest = build_run_manifest(
+            target_name=self.target.name,
+            input_keys=self.adapter.input_keys,
+            output_field=self.adapter.output_field,
+            trainset=self.trainset,
+            valset=self.valset,
+            holdout=self.holdout,
+            constraints=self.target.constraints,
+            alpha=self.alpha,
+            min_holdout=self.min_holdout,
+            cost_weight=self.cost_weight,
+            gepa_kwargs=gepa_kwargs,
+        )
         optimizer = CPEGEPAOptimizer(
             student=None,
             trainset=dspy_trainset,
@@ -446,6 +461,8 @@ class PromptSuggestionPipeline:
             holdout=holdout,
             gate={"passed": gate_passed, "reasons": reasons},
             created_at=datetime.now(UTC).isoformat(),
+            schema_version=SUGGESTION_SCHEMA_VERSION,
+            manifest=manifest,
         )
         if self.on_suggestion is not None:
             self.on_suggestion(suggestion)

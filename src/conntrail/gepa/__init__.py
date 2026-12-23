@@ -9,10 +9,12 @@ from .pipeline import (
 )
 from .schema import PromptAttemptRecord
 from .suggestions import (
+    SUGGESTION_SCHEMA_VERSION,
     PromptAdapter,
     PromptConstraints,
     PromptSuggestion,
     PromptTarget,
+    build_run_manifest,
     build_unified_diff,
     constraint_violations,
     paired_permutation_test,
@@ -30,7 +32,9 @@ __all__ = [
     "PromptSuggestion",
     "PromptTarget",
     "PromptSuggestionPipeline",
+    "SUGGESTION_SCHEMA_VERSION",
     "SuggestionTask",
+    "build_run_manifest",
     "build_unified_diff",
     "constraint_violations",
     "make_adapter_student",

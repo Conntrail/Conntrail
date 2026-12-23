@@ -603,3 +603,38 @@ def test_pipeline_cost_weight_uses_adapter_last_usage(fake_dspy):
     assert suggestion.metrics["candidate"]["total_output_tokens"] == 40
     assert suggestion.metrics["candidate"]["mean_cost_usd"] == pytest.approx(0.002)
 
+def test_pipeline_populates_schema_version_and_manifest(fake_dspy):
+    def behavior(gepa, student, trainset, valset):
+        _rollout(gepa, student, trainset)
+        student.predictor.signature = student.predictor.signature.with_instructions(
+            "improved prompt"
+        )
+        _rollout(gepa, student, trainset)
+        return student
+
+    _install_gepa(fake_dspy, fake_dspy, behavior)
+    trainset, valset, holdout = _splits()
+    suggestion = PromptSuggestionPipeline(
+        target=_target(),
+        adapter=FakeAdapter(),
+        trainset=trainset,
+        valset=valset,
+        holdout=holdout,
+        gepa_kwargs={
+            "max_metric_calls": 24,
+            "reflection_lm": SimpleNamespace(model="openrouter/test"),
+        },
+    ).run()
+
+    assert suggestion.schema_version == "1"
+    assert suggestion.manifest["schema_version"] == "1"
+    assert suggestion.manifest["target_name"] == "policy.instructions"
+    assert suggestion.manifest["split_sizes"] == {
+        "trainset": 2,
+        "valset": 1,
+        "holdout": 5,
+    }
+    assert suggestion.manifest["gate"] == {"alpha": 0.05, "min_holdout": 5}
+    assert suggestion.manifest["budget"]["max_metric_calls"] == 24
+    assert suggestion.manifest["reflection_model"] == "openrouter/test"
+
