@@ -1,0 +1,86 @@
+{
+  "trial": "openai-cs-agents-demo-routing-policy-suggestion",
+  "date": "2026-12-23",
+  "repo": "https://github.com/openai/openai-cs-agents-demo",
+  "repo_commit": "7115e7e47a342d98364ff03141e4f1638c9568ef",
+  "repo_license": "MIT",
+  "harness": "docs/trials/2026-12-23-openai-agents-demo/harness.py",
+  "models": {
+    "student": "deepseek/deepseek-v4.1-flash via OpenRouter (Agents SDK alias openai/deepseek/deepseek-v4.1-flash)",
+    "contrast_and_reflection": "openrouter/deepseek/deepseek-v4.1-flash (DSPy native lm15; no litellm)"
+  },
+  "dataset": {
+    "total_examples": 48,
+    "agents": [
+      "Flight Information Agent",
+      "Booking and Cancellation Agent",
+      "Seat and Special Services Agent",
+      "FAQ Agent",
+      "Refunds and Compensation Agent",
+      "Baggage Agent"
+    ],
+    "split": {
+      "train": 18,
+      "val": 6,
+      "holdout": 24
+    },
+    "policy": "Money-back requests (refunds, duplicate charges, fee refunds, compensation, vouchers) always route to Refunds and Compensation, even when they mention a cancellation, seat issue, or bag. Booking actions without a money-back request route to Booking and Cancellation. Informational policy questions, including baggage allowances and fees, route to FAQ. Active missing, delayed, or damaged bag issues route to Baggage. Flight status, gates, delays, connection risk, and alternate-flight options route to Flight Information. Seat changes, seat maps, medical/special seating, and wheelchair/gate assistance route to Seat and Special Services."
+  },
+  "settings": {
+    "max_metric_calls": 24,
+    "num_threads": 1,
+    "reflection_minibatch_size": 6,
+    "use_merge": false,
+    "skip_perfect_score": false,
+    "cost_weight": 0.0,
+    "alpha": 0.05,
+    "min_holdout": 5,
+    "constraints": {
+      "max_chars": 3000
+    }
+  },
+  "result": {
+    "suggestion_id": "8c9cf710-b405-4d82-9f63-9ef73aa0a05e",
+    "run_id": "c211e191-285c-4dc7-9c6a-96ca2156ca8f",
+    "status": "recommended",
+    "holdout": {
+      "n": 24,
+      "baseline_correct": 17,
+      "candidate_correct": 22,
+      "baseline_mean": 0.7083333333333334,
+      "candidate_mean": 0.9166666666666666,
+      "delta": 0.20833333333333334,
+      "p_value": 0.034396560343965606,
+      "alpha": 0.05,
+      "passed": true
+    },
+    "fixed_examples": 5,
+    "regressions": 0,
+    "still_wrong": 2,
+    "gate_passed": true,
+    "constraint_violations": [],
+    "adapter_calls": 84,
+    "recorded_attempts": 36,
+    "seed_attempts": {
+      "attempts": 18,
+      "mean_task_score": 0.7222222222222222,
+      "mean_entropy": 0.09014201382879254,
+      "fragile_count": 0,
+      "boundary_count": 4
+    },
+    "candidate_attempts": {
+      "attempts": 12,
+      "mean_task_score": 0.9166666666666666,
+      "mean_entropy": 0.1014097655573916,
+      "fragile_count": 0,
+      "boundary_count": 3
+    }
+  },
+  "artifacts": {
+    "suggestion_json": "suggestion.json",
+    "suggestion_diff": "suggestion.diff",
+    "dataset": "dataset.json",
+    "holdout_before_after": "holdout_before_after.json",
+    "harness": "harness.py"
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "agents": [
+    "Flight Information Agent",
+    "Booking and Cancellation Agent",
+    "Seat and Special Services Agent",
+    "FAQ Agent",
+    "Refunds and Compensation Agent",
+    "Baggage Agent"
+  ],
+  "policy": "Money-back requests (refunds, duplicate charges, fee refunds, compensation, vouchers) always route to Refunds and Compensation, even when they mention a cancellation, seat issue, or bag. Booking actions without a money-back request route to Booking and Cancellation. Informational policy questions, including baggage allowances and fees, route to FAQ. Active missing, delayed, or damaged bag issues route to Baggage. Flight status, gates, delays, connection risk, and alternate-flight options route to Flight Information. Seat changes, seat maps, medical/special seating, and wheelchair/gate assistance route to Seat and Special Services.",
+  "examples": [
+    {
+      "message": "What is the cancellation policy?",
+      "label": "FAQ Agent",
+      "split": "train"
+    },
+    {
+      "message": "What is the baggage allowance for economy class?",
+      "label": "FAQ Agent",
+      "split": "train"
+    },
+    {
+      "message": "How much does an extra checked bag cost?",
+      "label": "FAQ Agent",
+      "split": "train"
+    },
+    {
+      "message": "What is the carry-on baggage size limit?",
+      "label": "FAQ Agent",
+      "split": "val"
+    },
+    {
+      "message": "What is the fee for an overweight bag?",
+      "label": "FAQ Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "Is there a charge for a second checked bag?",
+      "label": "FAQ Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "What is the weight limit for checked baggage?",
+      "label": "FAQ Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "How much is the fee for an extra bag?",
+      "label": "FAQ Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "My checked bag never arrived at my destination.",
+      "label": "Baggage Agent",
+      "split": "train"
+    },
+    {
+      "message": "My luggage was delayed for two days; where is it now?",
+      "label": "Baggage Agent",
+      "split": "train"
+    },
+    {
+      "message": "My suitcase was damaged during the flight; how do I report it?",
+      "label": "Baggage Agent",
+      "split": "train"
+    },
+    {
+      "message": "The airline lost my bag and I need help tracking it.",
+      "label": "Baggage Agent",
+      "split": "val"
+    },
+    {
+      "message": "My bag did not come out on the carousel at baggage claim.",
+      "label": "Baggage Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "My luggage is missing and I have no clothes for my meeting.",
+      "label": "Baggage Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "One of my checked bags was left behind at the connection.",
+      "label": "Baggage Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "Can you check the claim status for baggage tag BG20488?",
+      "label": "Baggage Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "I want to cancel my flight.",
+      "label": "Booking and Cancellation Agent",
+      "split": "train"
+    },
+    {
+      "message": "Please rebook me on the next available flight.",
+      "label": "Booking and Cancellation Agent",
+      "split": "train"
+    },
+    {
+      "message": "Book a new flight from Austin to Paris tomorrow.",
+      "label": "Booking and Cancellation Agent",
+      "split": "train"
+    },
+    {
+      "message": "Can you move my reservation to next Monday?",
+      "label": "Booking and Cancellation Agent",
+      "split": "val"
+    },
+    {
+      "message": "I need to change my flight to a later departure.",
+      "label": "Booking and Cancellation Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "My connecting flight was missed; rebook me on the next available flight.",
+      "label": "Booking and Cancellation Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "I want to book a one-way ticket from New York to Austin.",
+      "label": "Booking and Cancellation Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "Cancel my upcoming trip and confirm the change.",
+      "label": "Booking and Cancellation Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "My flight was cancelled by the airline; what compensation can I get?",
+      "label": "Refunds and Compensation Agent",
+      "split": "train"
+    },
+    {
+      "message": "Please cancel my booking and refund the ticket price.",
+      "label": "Refunds and Compensation Agent",
+      "split": "train"
+    },
+    {
+      "message": "My bag was delayed; can you refund the baggage fee?",
+      "label": "Refunds and Compensation Agent",
+      "split": "train"
+    },
+    {
+      "message": "My checked bag was damaged; I want a refund for the baggage fee I paid.",
+      "label": "Refunds and Compensation Agent",
+      "split": "val"
+    },
+    {
+      "message": "Please cancel my trip and issue a refund.",
+      "label": "Refunds and Compensation Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "My suitcase was delayed; please refund the checked bag fee.",
+      "label": "Refunds and Compensation Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "My luggage was damaged; please reimburse the baggage fee.",
+      "label": "Refunds and Compensation Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "My flight was delayed overnight; what meal and hotel support is available?",
+      "label": "Refunds and Compensation Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "What is the current status of flight PA441?",
+      "label": "Flight Information Agent",
+      "split": "train"
+    },
+    {
+      "message": "Is flight NY802 on time?",
+      "label": "Flight Information Agent",
+      "split": "train"
+    },
+    {
+      "message": "What is the gate for flight FLT-123?",
+      "label": "Flight Information Agent",
+      "split": "train"
+    },
+    {
+      "message": "Can you check whether flight NY950 departs tomorrow morning?",
+      "label": "Flight Information Agent",
+      "split": "val"
+    },
+    {
+      "message": "Will I miss my connection in Austin if flight PA441 is delayed?",
+      "label": "Flight Information Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "What alternate flights are available today if my connection is tight?",
+      "label": "Flight Information Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "Has flight PA441 been delayed, and what is the new departure time?",
+      "label": "Flight Information Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "What is the connection risk if my first leg arrives late?",
+      "label": "Flight Information Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "Can I change my seat to 12A on my flight?",
+      "label": "Seat and Special Services Agent",
+      "split": "train"
+    },
+    {
+      "message": "Show me the seat map for my upcoming flight.",
+      "label": "Seat and Special Services Agent",
+      "split": "train"
+    },
+    {
+      "message": "I need a front-row seat for a medical condition.",
+      "label": "Seat and Special Services Agent",
+      "split": "train"
+    },
+    {
+      "message": "Please request wheelchair assistance at the gate.",
+      "label": "Seat and Special Services Agent",
+      "split": "val"
+    },
+    {
+      "message": "Can you assign a special service seat for my knee injury?",
+      "label": "Seat and Special Services Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "I want to move to an exit row with extra legroom.",
+      "label": "Seat and Special Services Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "My seat was changed; can you confirm my current seat assignment?",
+      "label": "Seat and Special Services Agent",
+      "split": "holdout"
+    },
+    {
+      "message": "Can you select seats for two passengers traveling together?",
+      "label": "Seat and Special Services Agent",
+      "split": "holdout"
+    }
+  ]
+}
