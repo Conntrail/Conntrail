@@ -371,7 +371,12 @@ class PromptSuggestionPipeline:
         optimizer.student = student
         self.optimizer = optimizer
         optimized = optimizer.compile()
-        candidate_prompt = optimized.predictor.signature.instructions
+        signature = getattr(getattr(optimized, "predictor", None), "signature", None)
+        candidate_prompt = getattr(signature, "instructions", None)
+        if not isinstance(candidate_prompt, str) or not candidate_prompt.strip():
+            raise RuntimeError(
+                "GEPA returned an optimized program without predictor instructions"
+            )
         baseline_prompt = self.target.instructions
 
         violations = constraint_violations(

@@ -638,3 +638,21 @@ def test_pipeline_populates_schema_version_and_manifest(fake_dspy):
     assert suggestion.manifest["budget"]["max_metric_calls"] == 24
     assert suggestion.manifest["reflection_model"] == "openrouter/test"
 
+
+def test_pipeline_rejects_optimized_program_without_instructions(fake_dspy):
+    def behavior(gepa, student, trainset, valset):
+        return SimpleNamespace()
+
+    _install_gepa(fake_dspy, fake_dspy, behavior)
+    trainset, valset, holdout = _splits()
+    received = []
+    with pytest.raises(RuntimeError, match="without predictor instructions"):
+        PromptSuggestionPipeline(
+            target=_target(),
+            adapter=FakeAdapter(),
+            trainset=trainset,
+            valset=valset,
+            holdout=holdout,
+            on_suggestion=received.append,
+        ).run()
+    assert received == []
