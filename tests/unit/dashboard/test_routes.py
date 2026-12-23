@@ -223,7 +223,7 @@ def test_trace_detail_explains_error_traces_skip_contrasts(client_with):
     client, _ = client_with([trace])
     resp = client.get("/traces/t-error")
     assert resp.status_code == 200
-    assert "No contrast analysis was run" in resp.text
+    assert "No contrast inputs were generated" in resp.text
     assert "simulated failure" in resp.text
     assert "Contrast variants" not in resp.text
 
@@ -242,8 +242,8 @@ def test_trace_detail_renders_contrast_route_table(client_with):
             "neutral": "policy_answer",
             "opposite": "decline",
         },
-        entropy_score=0.406,
-        stability="boundary",
+        entropy_score=0.75,
+        stability="fragile",
         attribution_dimension="semantic intensity",
         counterfactual_route="decline",
     )
@@ -251,7 +251,10 @@ def test_trace_detail_renders_contrast_route_table(client_with):
     resp = client.get("/traces/t-ok")
     assert resp.status_code == 200
     body = resp.text
-    assert "Contrast routes" in body
+    assert "Contrast inputs and routes" in body
+    assert "same intent, different words" in body
+    assert "stripped urgency" in body
+    assert "inverted intent" in body
     assert "holds" in body
     assert "flipped" in body
     assert "decline" in body

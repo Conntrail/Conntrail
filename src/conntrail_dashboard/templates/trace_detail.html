@@ -83,33 +83,24 @@
 <h2>Original input</h2>
 <pre>{{ trace.original_input }}</pre>
 
+<h2>Contrast inputs and routes</h2>
 {% if trace.status == "error" %}
 <div class="trace-note">
-  <strong>No contrast analysis was run for this trace.</strong>
-  The node raised before contrast variants could be generated; the error was recorded and re-raised to the caller.
+  <strong>No contrast inputs were generated for this trace.</strong>
+  The node raised before contrast variants could be generated; the error was recorded and re-raised to the caller. The original input above was the input tested.
 </div>
 {% else %}
-<h2>Contrast variants</h2>
-<dl class="trace-meta">
-  <dt>Similar</dt><dd>{{ trace.raw_contrasts.similar or "—" }}</dd>
-  <dt>Neutral</dt><dd>{{ trace.raw_contrasts.neutral or "—" }}</dd>
-  <dt>Opposite</dt><dd>{{ trace.raw_contrasts.opposite or "—" }}</dd>
-</dl>
-
-<h2>Contrast routes</h2>
+<p class="trace-explainer">Conntrail generated these three perturbed inputs and re-ran the node on each one alongside the original input.</p>
 {% set routes = trace.raw_outputs or {} %}
+{% set contrasts = trace.raw_contrasts or {} %}
 <table class="trace-table contrast-table">
-  <thead><tr><th>Variant</th><th>Route</th><th>Result</th></tr></thead>
+  <thead><tr><th>Variant</th><th>Input tested</th><th>Route</th><th>Result</th></tr></thead>
   <tbody>
-    <tr>
-      <td>Original</td>
-      <td>{{ trace.original_route }}</td>
-      <td class="holds">original</td>
-    </tr>
     {% for name, label in [("similar", "Similar"), ("neutral", "Neutral"), ("opposite", "Opposite")] %}
     {% set route = routes.get(name, "unknown") %}
     <tr>
       <td>{{ label }}</td>
+      <td>{{ contrasts.get(name, "") or "—" }}</td>
       <td>{{ route }}</td>
       <td class="{{ 'holds' if route == trace.original_route else 'flipped' }}">{{ "holds" if route == trace.original_route else "flipped" }}</td>
     </tr>
