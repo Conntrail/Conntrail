@@ -199,7 +199,7 @@ Latest executed checks after the GEPA graduation change set (Python 3.14.10, rec
 
 | Check | Command | Result |
 |---|---|---|
-| Pure unit suite | `PYTHONPATH=src /tmp/opencode/venv/bin/python -m pytest tests/unit -m "not integration" -q` | **636 passed, 7 deselected** |
+| Pure unit suite | `PYTHONPATH=src /tmp/opencode/venv/bin/python -m pytest tests/unit -m "not integration" -q` | **637 passed, 7 deselected** |
 | Lint | `/tmp/opencode/venv/bin/ruff check .` | clean |
 | Real-DSPy contract unit tests | `pytest tests/unit/test_gepa_contract_real_dspy.py tests/unit/examples/test_gepa_make_lm.py -q` | 8 passed |
 | Provider smoke (OpenRouter) | `CONNTRAIL_GEPA_SMOKE_MODEL=openrouter/deepseek/deepseek-v4.1-flash pytest tests/integration/test_gepa_provider_smoke.py -m integration -q` | 1 passed (2.23 s) |
