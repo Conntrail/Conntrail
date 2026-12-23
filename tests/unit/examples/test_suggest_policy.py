@@ -49,7 +49,7 @@ def test_policy_adapter_records_last_usage(monkeypatch):
     class FakeTracker:
         def get_total_tokens(self):
             return {
-                "local/test": {
+                "openai/test-model": {
                     "prompt_tokens": 10,
                     "completion_tokens": 2,
                     "prompt_tokens_details": {"cached_tokens": 1},
@@ -71,7 +71,7 @@ def test_policy_adapter_records_last_usage(monkeypatch):
     monkeypatch.setattr(suggest_policy.dspy, "context", lambda **kwargs: nullcontext())
     monkeypatch.setattr(suggest_policy, "track_usage", fake_track_usage, raising=False)
 
-    adapter = PolicyPromptAdapter(lm=None)
+    adapter = PolicyPromptAdapter(lm=None, local_model=True)
     assert adapter.last_usage is None
     result = adapter.run(
         "prompt",

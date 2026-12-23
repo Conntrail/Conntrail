@@ -47,7 +47,10 @@ def _finite_number(value: Any) -> int | float | None:
     """Return a finite int/float (never bool) or None for invalid telemetry."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    number = float(value)
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        return None
     return value if math.isfinite(number) else None
 
 

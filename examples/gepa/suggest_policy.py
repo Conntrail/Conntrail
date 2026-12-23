@@ -60,8 +60,9 @@ class PolicyPromptAdapter:
     input_keys = ("case",)
     output_field = "resolution"
 
-    def __init__(self, lm: Any) -> None:
+    def __init__(self, lm: Any, *, local_model: bool = False) -> None:
         self.lm = lm
+        self.local_model = local_model
         self.last_usage: dict[str, Any] | None = None
 
     def run(self, instructions: str, inputs: dict[str, Any], config: ConntrailConfig) -> dict:
@@ -89,7 +90,7 @@ class PolicyPromptAdapter:
                 "input_tokens": summary["input_tokens"],
                 "output_tokens": summary["output_tokens"],
                 "cached_input_tokens": summary["cached_input_tokens"],
-                "cost_usd": _dspy_usage_cost(tracker),
+                "cost_usd": 0.0 if self.local_model else _dspy_usage_cost(tracker),
                 "latency_ms": (time.perf_counter() - started) * 1000,
             }
         return {"resolution": state["resolution"]}
@@ -132,7 +133,10 @@ def build_task() -> SuggestionTask:
             instructions=baseline,
             constraints=PromptConstraints(max_chars=2000, max_growth=0.5),
         ),
-        adapter=PolicyPromptAdapter(student_lm),
+        adapter=PolicyPromptAdapter(
+            student_lm,
+            local_model=student_model == "local" or student_model.startswith("local/"),
+        ),
         trainset=trainset,
         valset=valset,
         holdout=holdout,

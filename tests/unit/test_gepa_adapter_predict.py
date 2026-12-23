@@ -289,3 +289,20 @@ def test_real_gepa_compile_keeps_attempt_scores_feedback_and_hooks_consistent():
         if attempt.traces:
             assert attempt.traces[0].attribution_dimension in attempt.feedback
     assert suggestion.metrics["seed"]["mean_task_score"] == pytest.approx(1 / 4)
+
+
+def test_adapter_predict_ignores_overflowing_last_usage():
+    adapter = FakeAdapter()
+    adapter.last_usage = {
+        "input_tokens": 10**400,
+        "output_tokens": float("inf"),
+        "cost_usd": -10**400,
+    }
+    collector = TraceCollector()
+    config = collector.make_config(ConntrailConfig(sample_rate=1.0, async_mode=False))
+    student = make_adapter_student(adapter, collector, config, "baseline")
+    student(case="hello")
+    attempt = collector.all_attempts[0]
+    assert attempt.token_usage is None
+    assert attempt.cost_usd is None
+    assert attempt.latency_ms is None
