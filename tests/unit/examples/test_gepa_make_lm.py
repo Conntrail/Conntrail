@@ -46,3 +46,38 @@ def test_local_lm_without_jwt_uses_chat_mode(monkeypatch):
     assert lm.engine == "lm15"
     assert lm.model_type == "chat"
     assert "reasoning_effort" not in lm.kwargs
+
+
+def test_openrouter_missing_key_raises_runtime_error(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="OPENROUTER_API_KEY"):
+        make_lm("openrouter/deepseek/deepseek-v4.1-flash", max_tokens=128)
+
+
+def test_anthropic_missing_key_raises_runtime_error(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
+        make_lm("claude-haiku-4-5-20251001", max_tokens=128)
+
+
+def test_make_lm_never_imports_litellm(monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def guarded(name, *args, **kwargs):
+        if name == "litellm" or name.startswith("litellm."):
+            raise AssertionError(f"litellm import attempted: {name}")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(providers, "_LOCAL_AUTH_MODE", "none")
+    monkeypatch.setattr(builtins, "__import__", guarded)
+
+    openrouter = make_lm("openrouter/deepseek/deepseek-v4.1-flash", max_tokens=128)
+    anthropic = make_lm("claude-haiku-4-5-20251001", max_tokens=128)
+    local = make_lm("local/test-model", max_tokens=128)
+    assert openrouter.engine == "lm15"
+    assert anthropic.engine == "lm15"
+    assert local.engine == "lm15"
