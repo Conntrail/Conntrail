@@ -331,6 +331,49 @@ dashboard's `/before-after` page shows a Suggested improvement panel above the
 seed/best cards (and still renders suggestion-only runs). `examples/gepa/run_live.py`
 remains unchanged for the raw optimization path.
 
+## External trials
+
+Pre-release checks on real open-source agent projects. Each trial runs the repo's own
+agent code, wraps its routing decision in a Conntrail `NodeInterceptor`, and judges the
+suggested prompt with `PromptSuggestionPipeline` on a frozen holdout it never shows to
+`dspy.GEPA`. Full artifacts, datasets, and reproduction harnesses live in
+[`docs/trials/`](docs/trials/README.md).
+
+| Project | Target / student | `M1` Holdout | `M2` Delta | `M3` Gate p | `M4` Status | `M5` Fixed / regressed | `M6` Trial cost | `M7` Cost / fixed | `M8` Points / $1 | Report |
+|---|---|---|---:|---:|---|---:|---:|---:|---:|---|
+| [`2FastLabs/agent-squad`](https://github.com/2FastLabs/agent-squad) | AgentMatcher classifier prompt | 11/19 -> 19/19 | +42.1 pp | 0.0052 | `recommended` | 8 / 0 | n/a† | n/a† | n/a† | [report](docs/trials/2026-12-23-agent-squad/README.md) |
+| [`2FastLabs/agent-squad`](https://github.com/2FastLabs/agent-squad) | Same, native `lm15` rerun (no LiteLLM) | 11/19 -> 18/19 | +36.8 pp | 0.0087 | `recommended` | 7 / 0 | n/a† | n/a† | n/a† | [report](docs/trials/2026-12-23-agent-squad/README.md) |
+| [`openai/openai-cs-agents-demo`](https://github.com/openai/openai-cs-agents-demo) | Triage Agent prompt — DeepSeek V4.1 Flash student | 17/24 -> 24/24 | +29.2 pp | 0.0089 | `recommended` | 7 / 0 | $0.0466 | $0.00666 | 625.8 | [report](docs/trials/2026-12-23-openai-agents-demo/README.md) |
+| [`openai/openai-cs-agents-demo`](https://github.com/openai/openai-cs-agents-demo) | Triage Agent prompt — GPT-4o-mini student | 21/24 -> 24/24 | +12.5 pp | 0.1250 | `rejected`* | 3 / 0 | $0.0396 | $0.01321 | 315.5 | [report](docs/trials/2026-12-23-openai-agents-demo/README.md) |
+
+**Metric key (Conntrail context)**
+
+- `M1` **Holdout accuracy** — correct routing decisions on the frozen holdout split
+  (`baseline -> suggested`). The holdout is never passed to `dspy.GEPA`; it only feeds the
+  final suggestion gate.
+- `M2` **Holdout delta** — suggested mean holdout score minus baseline mean, in percentage
+  points.
+- `M3` **Gate p** — one-sided paired sign-flip permutation p-value on the frozen holdout
+  (`alpha=0.05`, `min_holdout=5`). A suggestion needs a positive delta and `p < alpha`.
+- `M4` **Status** — `PromptSuggestionPipeline` decision: `recommended`, `rejected`, or
+  `no_change`. Recommendations are reviewable artifacts and are never auto-applied.
+- `M5` **Fixed / regressed** — holdout cases corrected / broken by the suggested prompt
+  relative to the baseline prompt.
+- `M6` **Trial cost** — estimated OpenRouter USD for all model roles in the trial
+  (student routing + contrast/analysis + GEPA reflection), derived from token usage and
+  list prices.
+- `M7` **Cost / fixed** — trial cost divided by the number of holdout cases fixed; lower is
+  better.
+- `M8` **Points / $1** — holdout improvement in percentage points per $1 of trial cost;
+  higher is better.
+
+*`openai/openai-cs-agents-demo` GPT-4o-mini arm: the suggested prompt reached 24/24 with
+zero regressions, but the baseline already scored 21/24, so only 3 holdout errors existed
+to fix and the exact one-sided sign-flip permutation test cannot reach `p < 0.05` at
+`n=24` (minimum p = 0.125). The gate rejects it as not significant. The OpenAI demo A/B used a matched
+48-metric-call budget; see the report for the 24-call pilot note and cost breakdown.
+† Cost telemetry was not captured in the agent-squad trials.
+
 ## Testing
 
 ```bash
@@ -353,7 +396,7 @@ examples/gepa/            customer-support student + trainset + live GEPA run sc
 examples/sequence/        external-agent tracing harness (Sequence-game tournament, read-only)
 demo.sh                   one-command demo runner (services + trace + GEPA)
 deploy/                   Dockerfile.server, Dockerfile.dashboard, docker-compose.yml
-docs/                     EPICS.md (work breakdown), TESTING.md (test plan + results)
+docs/                     trials/ (external trials index + artifacts), EPICS.md, TESTING.md
 tests/                    unit/ + integration/ + fixtures/
 ```
 
