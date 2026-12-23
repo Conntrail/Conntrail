@@ -23,6 +23,7 @@ demo/site/
   live.html             configure an agent + bring your own key, run one message
   how-it-works.html     four-frame method board, failure classifier, boundaries, labels
   compare.html          Conntrail compared with Arize Phoenix, Langfuse, LangSmith
+  trials.html           external trials: repo links, frozen-holdout results, metric key, cost efficiency
   pricing.html          self-hosted vs managed enterprise
   contact.html          contact form
   style.css             visual language: one stylesheet, custom properties, light/dark
@@ -168,8 +169,10 @@ python -m http.server 8080 --directory demo/site
 - The live demo is bring-your-own-key only: no server key, free trial, cache
   or daily cap. Keys are never stored or logged. Paid providers may charge the
   visitor's key for the 5 model calls per analysis; the page states this.
-- The improvement loop (CPE-GEPA) is **experimental** — one footer link, never
-  in the pitch, pricing, or demo flow.
+- The improvement loop (CPE-GEPA) is **experimental** — one footer link
+  (`trials.html`), never in the pitch, pricing, or demo flow. The trials page
+  keeps the experimental label, links the tested repos, and defines `M1`–`M8`
+  in Conntrail's context.
 - Self-hosted is available now; managed enterprise is labelled "in progress"
   and its planned features are marked "Planned".
 - **Do not claim capabilities Conntrail does not have.** It measures and
