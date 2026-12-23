@@ -1,13 +1,17 @@
 {
-  "trial": "openai-cs-agents-demo-routing-policy-suggestion",
+  "trial": "openai-cs-agents-demo-student-model-ab",
   "date": "2026-12-23",
   "repo": "https://github.com/openai/openai-cs-agents-demo",
   "repo_commit": "7115e7e47a342d98364ff03141e4f1638c9568ef",
   "repo_license": "MIT",
   "harness": "docs/trials/2026-12-23-openai-agents-demo/harness.py",
   "models": {
-    "student": "deepseek/deepseek-v4.1-flash via OpenRouter (Agents SDK alias openai/deepseek/deepseek-v4.1-flash)",
-    "contrast_and_reflection": "openrouter/deepseek/deepseek-v4.1-flash (DSPy native lm15; no litellm)"
+    "reflection": "openrouter/deepseek/deepseek-v4.1-flash",
+    "contrast": "openrouter/deepseek/deepseek-v4.1-flash",
+    "student_arms": [
+      "deepseek/deepseek-v4.1-flash",
+      "openai/gpt-4o-mini"
+    ]
   },
   "dataset": {
     "total_examples": 48,
@@ -27,7 +31,7 @@
     "policy": "Money-back requests (refunds, duplicate charges, fee refunds, compensation, vouchers) always route to Refunds and Compensation, even when they mention a cancellation, seat issue, or bag. Booking actions without a money-back request route to Booking and Cancellation. Informational policy questions, including baggage allowances and fees, route to FAQ. Active missing, delayed, or damaged bag issues route to Baggage. Flight status, gates, delays, connection risk, and alternate-flight options route to Flight Information. Seat changes, seat maps, medical/special seating, and wheelchair/gate assistance route to Seat and Special Services."
   },
   "settings": {
-    "max_metric_calls": 24,
+    "max_metric_calls": 48,
     "num_threads": 1,
     "reflection_minibatch_size": 6,
     "use_merge": false,
@@ -37,50 +41,170 @@
     "min_holdout": 5,
     "constraints": {
       "max_chars": 3000
+    },
+    "note": "Matched A/B: same dataset, harness, frozen holdout, reflection model and 48-call budget; only the student model differs."
+  },
+  "pricing": {
+    "source": "OpenRouter /api/v1/models queried 2026-12-23",
+    "usd_per_mtok": {
+      "deepseek/deepseek-v4.1-flash": {
+        "prompt": 0.13,
+        "completion": 0.59,
+        "cache_read": 0.002
+      },
+      "openai/gpt-4o-mini": {
+        "prompt": 0.15,
+        "completion": 0.6,
+        "cache_read": 0.075
+      }
+    },
+    "note": "Estimated from token counts and list prices; not an invoice. Contrast/reflection are DeepSeek in both arms."
+  },
+  "runs": {
+    "deepseek-v4.1-flash": {
+      "status": "recommended",
+      "suggestion_id": "0b574919-0d67-48a9-9ddf-b109e19777cb",
+      "run_id": "5fc8a21e-930c-49b2-b9ff-49ddaf06cb0c",
+      "holdout": {
+        "n": 24,
+        "baseline_correct": 17,
+        "candidate_correct": 24,
+        "baseline_mean": 0.7083333333333334,
+        "candidate_mean": 1.0,
+        "delta": 0.2916666666666667,
+        "p_value": 0.008899110088991101,
+        "alpha": 0.05,
+        "passed": true
+      },
+      "fixed_examples": 7,
+      "regressions": 0,
+      "still_wrong": 0,
+      "gate": {
+        "passed": true,
+        "reasons": []
+      },
+      "constraint_violations": [],
+      "seed_attempts": {
+        "attempts": 18,
+        "mean_task_score": 0.7222222222222222,
+        "mean_entropy": 0.09014201382879254,
+        "fragile_count": 0,
+        "boundary_count": 4
+      },
+      "candidate_attempts": {
+        "attempts": 18,
+        "mean_task_score": 1.0,
+        "mean_entropy": 0.09014201382879254,
+        "fragile_count": 0,
+        "boundary_count": 4
+      },
+      "cost": {
+        "student_model": "deepseek/deepseek-v4.1-flash",
+        "student_cost_usd": 0.04192589,
+        "student_input_tokens": 372474,
+        "student_output_tokens": 38607,
+        "student_cached_input_tokens": 228702,
+        "student_reasoning_tokens": 30628,
+        "student_decisions": 288,
+        "student_requests": 303,
+        "contrast_and_analysis_cost_usd": 0.00291013,
+        "contrast_and_analysis_input_tokens": 9097,
+        "contrast_and_analysis_output_tokens": 2928,
+        "reflection_cost_usd": 0.00177148,
+        "reflection_input_tokens": 4214,
+        "reflection_output_tokens": 2074,
+        "total_cost_usd": 0.0466075,
+        "total_input_tokens": 385785,
+        "total_output_tokens": 43609,
+        "duration_seconds": 310.57,
+        "cost_per_fixed_example_usd": 0.006658,
+        "fixed_examples_per_dollar": 150.19,
+        "improvement_points_per_dollar": 625.79,
+        "cost_per_holdout_example_usd": 0.001942
+      },
+      "artifacts": {
+        "suggestion_json": "runs/deepseek-v4.1-flash/suggestion.json",
+        "suggestion_diff": "runs/deepseek-v4.1-flash/suggestion.diff",
+        "holdout_before_after": "runs/deepseek-v4.1-flash/holdout_before_after.json",
+        "telemetry": "runs/deepseek-v4.1-flash/telemetry.json"
+      }
+    },
+    "gpt-4o-mini": {
+      "status": "rejected",
+      "suggestion_id": "c2b51181-479b-4193-a10b-2975c656af00",
+      "run_id": "434f8462-a414-4d33-9071-eff8a8ed5a7a",
+      "holdout": {
+        "n": 24,
+        "baseline_correct": 21,
+        "candidate_correct": 24,
+        "baseline_mean": 0.875,
+        "candidate_mean": 1.0,
+        "delta": 0.125,
+        "p_value": 0.12498750124987501,
+        "alpha": 0.05,
+        "passed": false
+      },
+      "fixed_examples": 3,
+      "regressions": 0,
+      "still_wrong": 0,
+      "gate": {
+        "passed": false,
+        "reasons": [
+          "not significant: p=0.1250 >= alpha=0.05"
+        ]
+      },
+      "constraint_violations": [],
+      "seed_attempts": {
+        "attempts": 12,
+        "mean_task_score": 0.8333333333333334,
+        "mean_entropy": 0.1014097655573916,
+        "fragile_count": 0,
+        "boundary_count": 3
+      },
+      "candidate_attempts": {
+        "attempts": 24,
+        "mean_task_score": 1.0,
+        "mean_entropy": 0.07546992185246387,
+        "fragile_count": 0,
+        "boundary_count": 4
+      },
+      "cost": {
+        "student_model": "openai/gpt-4o-mini",
+        "student_cost_usd": 0.03470145,
+        "student_input_tokens": 237347,
+        "student_output_tokens": 4451,
+        "student_cached_input_tokens": 47616,
+        "student_reasoning_tokens": 0,
+        "student_decisions": 288,
+        "student_requests": 288,
+        "contrast_and_analysis_cost_usd": 0.0028902,
+        "contrast_and_analysis_input_tokens": 9098,
+        "contrast_and_analysis_output_tokens": 2894,
+        "reflection_cost_usd": 0.00202955,
+        "reflection_input_tokens": 4418,
+        "reflection_output_tokens": 2522,
+        "total_cost_usd": 0.0396212,
+        "total_input_tokens": 250863,
+        "total_output_tokens": 9867,
+        "duration_seconds": 290.47,
+        "cost_per_fixed_example_usd": 0.013207,
+        "fixed_examples_per_dollar": 75.72,
+        "improvement_points_per_dollar": 315.49,
+        "cost_per_holdout_example_usd": 0.001651
+      },
+      "artifacts": {
+        "suggestion_json": "runs/gpt-4o-mini/suggestion.json",
+        "suggestion_diff": "runs/gpt-4o-mini/suggestion.diff",
+        "holdout_before_after": "runs/gpt-4o-mini/holdout_before_after.json",
+        "telemetry": "runs/gpt-4o-mini/telemetry.json"
+      }
     }
   },
-  "result": {
-    "suggestion_id": "8c9cf710-b405-4d82-9f63-9ef73aa0a05e",
-    "run_id": "c211e191-285c-4dc7-9c6a-96ca2156ca8f",
-    "status": "recommended",
-    "holdout": {
-      "n": 24,
-      "baseline_correct": 17,
-      "candidate_correct": 22,
-      "baseline_mean": 0.7083333333333334,
-      "candidate_mean": 0.9166666666666666,
-      "delta": 0.20833333333333334,
-      "p_value": 0.034396560343965606,
-      "alpha": 0.05,
-      "passed": true
-    },
-    "fixed_examples": 5,
-    "regressions": 0,
-    "still_wrong": 2,
-    "gate_passed": true,
-    "constraint_violations": [],
-    "adapter_calls": 84,
-    "recorded_attempts": 36,
-    "seed_attempts": {
-      "attempts": 18,
-      "mean_task_score": 0.7222222222222222,
-      "mean_entropy": 0.09014201382879254,
-      "fragile_count": 0,
-      "boundary_count": 4
-    },
-    "candidate_attempts": {
-      "attempts": 12,
-      "mean_task_score": 0.9166666666666666,
-      "mean_entropy": 0.1014097655573916,
-      "fragile_count": 0,
-      "boundary_count": 3
-    }
-  },
-  "artifacts": {
-    "suggestion_json": "suggestion.json",
-    "suggestion_diff": "suggestion.diff",
-    "dataset": "dataset.json",
-    "holdout_before_after": "holdout_before_after.json",
-    "harness": "harness.py"
+  "comparison": {
+    "deepseek_cost_multiple_vs_gpt": 1.18,
+    "gpt_cost_per_fixed_example_multiple_vs_deepseek": 1.98,
+    "deepseek_fixed_per_dollar_multiple_vs_gpt": 1.98,
+    "deepseek_improvement_points_per_dollar_multiple_vs_gpt": 1.98,
+    "note": "GPT-4o-mini had a stronger zero-shot baseline (21/24 vs 17/24), so it had only 3 holdout errors to fix; with n=24 the gate needs at least 5 improvements for p<0.05, so its 24/24 candidate is rejected as underpowered despite fixing every baseline error."
   }
 }

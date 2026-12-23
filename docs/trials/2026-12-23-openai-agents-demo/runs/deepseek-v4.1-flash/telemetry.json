@@ -1,0 +1,71 @@
+{
+  "student_model": "deepseek/deepseek-v4.1-flash",
+  "reflection_model": "deepseek/deepseek-v4.1-flash",
+  "contrast_model": "deepseek/deepseek-v4.1-flash",
+  "duration_seconds": 310.57,
+  "student": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "decisions": 288,
+    "requests": 303,
+    "input_tokens": 372474,
+    "output_tokens": 38607,
+    "cached_input_tokens": 228702,
+    "reasoning_tokens": 30628,
+    "cost_usd": 0.04192589
+  },
+  "contrast_and_analysis": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "trace_count": 48,
+    "input_tokens": 9097,
+    "output_tokens": 2928,
+    "cost_usd": 0.00291013
+  },
+  "reflection": {
+    "models": {
+      "deepseek/deepseek-v4.1-flash": {
+        "input_tokens": 4214,
+        "output_tokens": 2074,
+        "cached_input_tokens": 0,
+        "cost_usd": 0.00177148,
+        "raw": {
+          "prompt_tokens": 4214,
+          "completion_tokens": 2074,
+          "total_tokens": 6288,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_creation_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      }
+    },
+    "input_tokens": 4214,
+    "output_tokens": 2074,
+    "cached_input_tokens": 0,
+    "cost_usd": 0.00177148,
+    "cost_known": true
+  },
+  "total_cost_usd": 0.0466075,
+  "total_tokens": {
+    "input": 385785,
+    "output": 43609
+  },
+  "pricing_note": "USD estimates from OpenRouter list prices queried 2026-12-23; student cached input tokens use the cache-read price. Contrast overhead tokens come from Conntrail trace analysis_overhead.",
+  "efficiency": {
+    "holdout_n": 24,
+    "baseline_correct": 17,
+    "candidate_correct": 24,
+    "fixed_examples": 7,
+    "regressions": 0,
+    "still_wrong": 0,
+    "delta_points": 29.17,
+    "cost_per_fixed_example_usd": 0.006658,
+    "fixed_examples_per_dollar": 150.19,
+    "improvement_points_per_dollar": 625.79,
+    "cost_per_holdout_example_usd": 0.001942
+  }
+}

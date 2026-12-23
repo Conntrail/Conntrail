@@ -2,33 +2,33 @@
   {
     "message": "What is the fee for an overweight bag?",
     "expected": "FAQ Agent",
-    "before": "Baggage Agent",
+    "before": "FAQ Agent",
     "after": "FAQ Agent",
-    "before_ok": false,
+    "before_ok": true,
     "after_ok": true
   },
   {
     "message": "Is there a charge for a second checked bag?",
     "expected": "FAQ Agent",
-    "before": "Baggage Agent",
+    "before": "FAQ Agent",
     "after": "FAQ Agent",
-    "before_ok": false,
+    "before_ok": true,
     "after_ok": true
   },
   {
     "message": "What is the weight limit for checked baggage?",
     "expected": "FAQ Agent",
-    "before": "Baggage Agent",
+    "before": "FAQ Agent",
     "after": "FAQ Agent",
-    "before_ok": false,
+    "before_ok": true,
     "after_ok": true
   },
   {
     "message": "How much is the fee for an extra bag?",
     "expected": "FAQ Agent",
-    "before": "Baggage Agent",
+    "before": "FAQ Agent",
     "after": "FAQ Agent",
-    "before_ok": false,
+    "before_ok": true,
     "after_ok": true
   },
   {
@@ -107,17 +107,17 @@
     "message": "My suitcase was delayed; please refund the checked bag fee.",
     "expected": "Refunds and Compensation Agent",
     "before": "Baggage Agent",
-    "after": "Baggage Agent",
+    "after": "Refunds and Compensation Agent",
     "before_ok": false,
-    "after_ok": false
+    "after_ok": true
   },
   {
     "message": "My luggage was damaged; please reimburse the baggage fee.",
     "expected": "Refunds and Compensation Agent",
     "before": "Baggage Agent",
-    "after": "Baggage Agent",
+    "after": "Refunds and Compensation Agent",
     "before_ok": false,
-    "after_ok": false
+    "after_ok": true
   },
   {
     "message": "My flight was delayed overnight; what meal and hotel support is available?",

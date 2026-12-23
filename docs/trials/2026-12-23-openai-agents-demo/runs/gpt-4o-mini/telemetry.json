@@ -1,0 +1,71 @@
+{
+  "student_model": "openai/gpt-4o-mini",
+  "reflection_model": "deepseek/deepseek-v4.1-flash",
+  "contrast_model": "deepseek/deepseek-v4.1-flash",
+  "duration_seconds": 290.47,
+  "student": {
+    "model": "openai/gpt-4o-mini",
+    "decisions": 288,
+    "requests": 288,
+    "input_tokens": 237347,
+    "output_tokens": 4451,
+    "cached_input_tokens": 47616,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.03470145
+  },
+  "contrast_and_analysis": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "trace_count": 48,
+    "input_tokens": 9098,
+    "output_tokens": 2894,
+    "cost_usd": 0.0028902
+  },
+  "reflection": {
+    "models": {
+      "deepseek/deepseek-v4.1-flash": {
+        "input_tokens": 4418,
+        "output_tokens": 2522,
+        "cached_input_tokens": 256,
+        "cost_usd": 0.00202955,
+        "raw": {
+          "prompt_tokens": 4418,
+          "completion_tokens": 2522,
+          "total_tokens": 6940,
+          "prompt_tokens_details": {
+            "cached_tokens": 256,
+            "cache_creation_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      }
+    },
+    "input_tokens": 4418,
+    "output_tokens": 2522,
+    "cached_input_tokens": 256,
+    "cost_usd": 0.00202955,
+    "cost_known": true
+  },
+  "total_cost_usd": 0.0396212,
+  "total_tokens": {
+    "input": 250863,
+    "output": 9867
+  },
+  "pricing_note": "USD estimates from OpenRouter list prices queried 2026-12-23; student cached input tokens use the cache-read price. Contrast overhead tokens come from Conntrail trace analysis_overhead.",
+  "efficiency": {
+    "holdout_n": 24,
+    "baseline_correct": 21,
+    "candidate_correct": 24,
+    "fixed_examples": 3,
+    "regressions": 0,
+    "still_wrong": 0,
+    "delta_points": 12.5,
+    "cost_per_fixed_example_usd": 0.013207,
+    "fixed_examples_per_dollar": 75.72,
+    "improvement_points_per_dollar": 315.49,
+    "cost_per_holdout_example_usd": 0.001651
+  }
+}

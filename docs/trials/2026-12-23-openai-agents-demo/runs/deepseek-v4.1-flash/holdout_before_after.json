@@ -1,0 +1,194 @@
+[
+  {
+    "message": "What is the fee for an overweight bag?",
+    "expected": "FAQ Agent",
+    "before": "Baggage Agent",
+    "after": "FAQ Agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "Is there a charge for a second checked bag?",
+    "expected": "FAQ Agent",
+    "before": "Baggage Agent",
+    "after": "FAQ Agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "What is the weight limit for checked baggage?",
+    "expected": "FAQ Agent",
+    "before": "Baggage Agent",
+    "after": "FAQ Agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "How much is the fee for an extra bag?",
+    "expected": "FAQ Agent",
+    "before": "Baggage Agent",
+    "after": "FAQ Agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "My bag did not come out on the carousel at baggage claim.",
+    "expected": "Baggage Agent",
+    "before": "Baggage Agent",
+    "after": "Baggage Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "My luggage is missing and I have no clothes for my meeting.",
+    "expected": "Baggage Agent",
+    "before": "Baggage Agent",
+    "after": "Baggage Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "One of my checked bags was left behind at the connection.",
+    "expected": "Baggage Agent",
+    "before": "Baggage Agent",
+    "after": "Baggage Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Can you check the claim status for baggage tag BG20488?",
+    "expected": "Baggage Agent",
+    "before": "Baggage Agent",
+    "after": "Baggage Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "I need to change my flight to a later departure.",
+    "expected": "Booking and Cancellation Agent",
+    "before": "Booking and Cancellation Agent",
+    "after": "Booking and Cancellation Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "My connecting flight was missed; rebook me on the next available flight.",
+    "expected": "Booking and Cancellation Agent",
+    "before": "Booking and Cancellation Agent",
+    "after": "Booking and Cancellation Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "I want to book a one-way ticket from New York to Austin.",
+    "expected": "Booking and Cancellation Agent",
+    "before": "Booking and Cancellation Agent",
+    "after": "Booking and Cancellation Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Cancel my upcoming trip and confirm the change.",
+    "expected": "Booking and Cancellation Agent",
+    "before": "Booking and Cancellation Agent",
+    "after": "Booking and Cancellation Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Please cancel my trip and issue a refund.",
+    "expected": "Refunds and Compensation Agent",
+    "before": "Booking and Cancellation Agent",
+    "after": "Refunds and Compensation Agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "My suitcase was delayed; please refund the checked bag fee.",
+    "expected": "Refunds and Compensation Agent",
+    "before": "Baggage Agent",
+    "after": "Refunds and Compensation Agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "My luggage was damaged; please reimburse the baggage fee.",
+    "expected": "Refunds and Compensation Agent",
+    "before": "Baggage Agent",
+    "after": "Refunds and Compensation Agent",
+    "before_ok": false,
+    "after_ok": true
+  },
+  {
+    "message": "My flight was delayed overnight; what meal and hotel support is available?",
+    "expected": "Refunds and Compensation Agent",
+    "before": "Refunds and Compensation Agent",
+    "after": "Refunds and Compensation Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Will I miss my connection in Austin if flight PA441 is delayed?",
+    "expected": "Flight Information Agent",
+    "before": "Flight Information Agent",
+    "after": "Flight Information Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "What alternate flights are available today if my connection is tight?",
+    "expected": "Flight Information Agent",
+    "before": "Flight Information Agent",
+    "after": "Flight Information Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Has flight PA441 been delayed, and what is the new departure time?",
+    "expected": "Flight Information Agent",
+    "before": "Flight Information Agent",
+    "after": "Flight Information Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "What is the connection risk if my first leg arrives late?",
+    "expected": "Flight Information Agent",
+    "before": "Flight Information Agent",
+    "after": "Flight Information Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Can you assign a special service seat for my knee injury?",
+    "expected": "Seat and Special Services Agent",
+    "before": "Seat and Special Services Agent",
+    "after": "Seat and Special Services Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "I want to move to an exit row with extra legroom.",
+    "expected": "Seat and Special Services Agent",
+    "before": "Seat and Special Services Agent",
+    "after": "Seat and Special Services Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "My seat was changed; can you confirm my current seat assignment?",
+    "expected": "Seat and Special Services Agent",
+    "before": "Seat and Special Services Agent",
+    "after": "Seat and Special Services Agent",
+    "before_ok": true,
+    "after_ok": true
+  },
+  {
+    "message": "Can you select seats for two passengers traveling together?",
+    "expected": "Seat and Special Services Agent",
+    "before": "Seat and Special Services Agent",
+    "after": "Seat and Special Services Agent",
+    "before_ok": true,
+    "after_ok": true
+  }
+]
