@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -102,6 +103,21 @@ def test_trace_list_passes_filters_to_collector(client_with):
     assert collector.list_calls[-1]["stability"] == "fragile"
 
 
+def test_trace_list_normalizes_blank_htmx_filters(client_with):
+    client, collector = client_with([_trace()])
+    resp = client.get(
+        "/",
+        params={"node_id": "", "stability": "fragile", "failure_category": "", "since": "", "until": ""},
+    )
+    assert resp.status_code == 200
+    call = collector.list_calls[-1]
+    assert call["node_id"] is None
+    assert call["stability"] == "fragile"
+    assert call["failure_category"] is None
+    assert call["since"] is None
+    assert call["until"] is None
+
+
 def test_trace_list_htmx_request_returns_partial_only(client_with):
     client, _ = client_with([_trace()])
     resp = client.get("/", headers={"HX-Request": "true"})
@@ -110,11 +126,82 @@ def test_trace_list_htmx_request_returns_partial_only(client_with):
     assert "router" in resp.text
 
 
+def test_trace_list_htmx_response_updates_reset_control(client_with):
+    client, _ = client_with([_trace()])
+    resp = client.get("/?stability=fragile", headers={"HX-Request": "true"})
+    assert 'id="filter-reset"' in resp.text
+    assert 'hx-swap-oob="true"' in resp.text
+    assert "Clear filters" in resp.text
+
+
 def test_trace_list_full_page_includes_layout(client_with):
     client, _ = client_with([_trace()])
     resp = client.get("/")
     assert "<html" in resp.text.lower()
     assert "Trace Explorer" in resp.text
+
+
+def test_trace_list_marks_current_navigation_location(client_with):
+    client, _ = client_with([_trace()])
+    body = client.get("/").text
+    assert 'aria-current="page"' in body
+    assert 'aria-label="Traces"' in body
+
+
+def test_trace_list_summarizes_returned_page_health_and_cost(client_with):
+    traces = [
+        _trace(trace_id="t-1", stability="fragile", cost_usd=0.002),
+        _trace(trace_id="t-2", stability="confident", cost_usd=0.005),
+        _trace(trace_id="t-3", stability="boundary", cost_usd=None),
+    ]
+    client, _ = client_with(traces)
+    body = client.get("/").text
+    assert 'aria-label="1 fragile trace on this page"' in body
+    assert 'aria-label="2 traces needing review on this page"' in body
+    assert 'aria-label="$0.0070 estimated cost on this page"' in body
+
+
+def test_trace_list_exposes_filter_loading_status(client_with):
+    client, _ = client_with([_trace()])
+    body = client.get("/").text
+    assert 'hx-indicator="#trace-loading"' in body
+    assert 'id="trace-loading"' in body
+    assert 'role="status"' in body
+    assert 'hx-trigger="submit, change from:select"' in body
+    assert 'hx-sync="this:replace"' in body
+
+
+def test_trace_list_includes_persistent_network_error_template(client_with):
+    client, _ = client_with([_trace()])
+    body = client.get("/").text
+    assert '<template id="network-error-state">' in body
+    assert "Collector unavailable" in body
+
+
+def test_collector_failure_renders_retryable_error_state(client_with):
+    class UnavailableCollector(FakeCollectorClient):
+        async def list_traces(self, **params: Any):
+            raise httpx.ConnectError("collector offline")
+
+    app = create_app(collector_client=UnavailableCollector([_trace()]))
+    client = TestClient(app, raise_server_exceptions=False)
+    resp = client.get("/")
+    assert resp.status_code == 503
+    assert "Collector unavailable" in resp.text
+    assert "Try again" in resp.text
+
+
+def test_collector_htmx_failure_returns_error_partial(client_with):
+    class UnavailableCollector(FakeCollectorClient):
+        async def list_traces(self, **params: Any):
+            raise httpx.ConnectError("collector offline")
+
+    app = create_app(collector_client=UnavailableCollector([_trace()]))
+    client = TestClient(app, raise_server_exceptions=False)
+    resp = client.get("/", headers={"HX-Request": "true"})
+    assert resp.status_code == 503
+    assert "<html" not in resp.text.lower()
+    assert "Try again" in resp.text
 
 
 # ---------------------------------------------------------------------------

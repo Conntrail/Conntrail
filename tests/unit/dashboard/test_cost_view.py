@@ -75,6 +75,47 @@ def test_cost_view_empty_state():
     assert "No cost telemetry yet" in resp.text
 
 
+def test_cost_view_summarizes_all_returned_nodes():
+    summary = {
+        "nodes": [
+            {
+                "node_id": "router",
+                "trace_count": 12,
+                "llm_call_count": 24,
+                "input_tokens": 48000,
+                "output_tokens": 1200,
+                "cached_input_tokens": 36000,
+                "cache_write_tokens": 0,
+                "cache_hit_ratio": 0.75,
+                "total_cost_usd": 0.015,
+                "mean_cost_usd": 0.00125,
+                "mean_latency_ms": 240.5,
+                "cost_warning_count": 3,
+            },
+            {
+                "node_id": "planner",
+                "trace_count": 1,
+                "llm_call_count": 1,
+                "input_tokens": 600,
+                "output_tokens": 200,
+                "cached_input_tokens": 0,
+                "cache_write_tokens": 0,
+                "cache_hit_ratio": 0,
+                "total_cost_usd": 0.03,
+                "mean_cost_usd": 0.03,
+                "mean_latency_ms": 400,
+                "cost_warning_count": 2,
+            },
+        ],
+        "shared_prompt_blocks": [],
+        "scanned_traces": 13,
+    }
+    body = _client_with(summary).get("/cost").text
+    assert 'aria-label="$0.0450 estimated cost across 2 nodes"' in body
+    assert 'aria-label="50000 total input and output tokens"' in body
+    assert 'aria-label="5 cost warnings"' in body
+
+
 def test_cost_view_hides_shared_blocks_section_when_none():
     summary = {
         "nodes": [],

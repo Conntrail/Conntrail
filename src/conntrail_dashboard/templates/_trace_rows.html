@@ -1,50 +1,79 @@
-<div class="table-wrap">
-<table class="trace-table">
-  <thead>
-    <tr>
-      <th>Node</th>
-      <th>Timestamp</th>
-      <th>Route</th>
-      <th>Stability</th>
-      <th>Entropy</th>
-      <th>Cost</th>
-      <th>Status</th>
-      <th>Failure</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for t in traces %}
-    <tr class="status-{{ t.status }}">
-      <td><a href="/traces/{{ t.trace_id }}"><strong>{{ t.node_id }}</strong></a></td>
-      <td class="mono muted-cell nowrap">{{ t.timestamp }}</td>
-      <td><code>{{ t.original_route }}</code></td>
-      <td><span class="badge badge-{{ t.stability }}">{{ t.stability }}</span></td>
-      <td class="mono">{{ "%.2f"|format(t.entropy_score) }}</td>
-      <td class="mono">{% if t.get("cost_usd") is not none %}${{ "%.4f"|format(t.cost_usd) }}{% else %}—{% endif %}</td>
-      <td><span class="status-dot status-{{ t.status }}"></span>{{ t.status }}</td>
-      <td>{% if t.failure_category and t.failure_category != "none" %}<span class="chip chip-failure">{{ t.failure_category }}</span>{% else %}<span class="muted-cell">—</span>{% endif %}</td>
-    </tr>
-    {% else %}
-    <tr><td colspan="8" class="empty">No traces match the current filters.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-</div>
+{% from "_ui.html" import icon, stability_badge, run_status %}
+{% if request and "HX-Request" in request.headers %}<span id="filter-reset" hx-swap-oob="true">{% if filters_qs %}<a class="text-link" href="/">Clear filters</a>{% endif %}</span>{% endif %}
+<section class="page-overview" aria-label="Current page summary">
+  <div class="summary-metrics">
+    <div class="summary-metric" aria-label="{{ traces|length }} traces on this page">
+      <span class="metric-label">On this page</span>
+      <strong>{{ traces|length }}</strong>
+      <span class="metric-note">trace{{ "s" if traces|length != 1 else "" }}</span>
+    </div>
+    <div class="summary-metric" aria-label="{{ page_summary.review }} traces needing review on this page">
+      <span class="metric-label">Needs review</span>
+      <strong>{{ page_summary.review }}</strong>
+      <span class="metric-note" aria-label="{{ page_summary.fragile }} fragile trace{{ "s" if page_summary.fragile != 1 else "" }} on this page">{{ page_summary.fragile }} fragile</span>
+    </div>
+    <div class="summary-metric{% if page_summary.errors %} metric-danger{% endif %}">
+      <span class="metric-label">Errors</span>
+      <strong>{{ page_summary.errors }}</strong>
+      <span class="metric-note">failed executions</span>
+    </div>
+    <div class="summary-metric"{% if page_summary.cost is not none %} aria-label="${{ "%.4f"|format(page_summary.cost) }} estimated cost on this page"{% endif %}>
+      <span class="metric-label">Estimated cost</span>
+      <strong class="metric-currency">{% if page_summary.cost is not none %}${{ "%.4f"|format(page_summary.cost) }}{% else %}—{% endif %}</strong>
+      <span class="metric-note">returned traces</span>
+    </div>
+  </div>
+  {% if traces %}
+  <div class="stability-mix">
+    <div class="mix-heading"><span>Stability mix</span><span>Lower entropy is more stable</span></div>
+    <div class="mix-bar" role="img" aria-label="{{ page_summary.confident }} confident, {{ page_summary.boundary }} boundary, {{ page_summary.fragile }} fragile">
+      {% if page_summary.confident %}<span class="mix-confident" style="width: {{ (page_summary.confident / traces|length * 100)|round(2) }}%"></span>{% endif %}
+      {% if page_summary.boundary %}<span class="mix-boundary" style="width: {{ (page_summary.boundary / traces|length * 100)|round(2) }}%"></span>{% endif %}
+      {% if page_summary.fragile %}<span class="mix-fragile" style="width: {{ (page_summary.fragile / traces|length * 100)|round(2) }}%"></span>{% endif %}
+    </div>
+    <div class="mix-legend"><span><i class="legend-dot confident"></i>{{ page_summary.confident }} confident</span><span><i class="legend-dot boundary"></i>{{ page_summary.boundary }} boundary</span><span><i class="legend-dot fragile"></i>{{ page_summary.fragile }} fragile</span></div>
+  </div>
+  {% endif %}
+</section>
 
-<div class="pagination">
-  {% set prev_offset = offset - limit %}
-  {% if prev_offset >= 0 %}
-  <button
-    hx-get="/?{{ filters_qs }}{% if filters_qs %}&{% endif %}limit={{ limit }}&offset={{ prev_offset }}"
-    hx-target="#trace-rows"
-    hx-push-url="true"
-  >&laquo; Prev</button>
+<section class="data-section trace-results" aria-labelledby="trace-results-title">
+  <div class="section-heading table-heading">
+    <div><h2 id="trace-results-title" tabindex="-1">Routing decisions</h2><p>Newest records first</p></div>
+    {% if traces %}<span class="section-meta">{{ offset + 1 }}–{{ offset + traces|length }}</span>{% endif %}
+  </div>
+  {% if traces %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Trace results table">
+    <table class="data-table trace-table">
+      <thead><tr><th>Node</th><th>Recorded <span class="th-note">UTC</span></th><th>Route</th><th>Stability</th><th class="numeric">Entropy</th><th class="numeric">Cost</th><th>Status</th><th>Failure</th></tr></thead>
+      <tbody>
+        {% for t in traces %}
+        <tr class="row-{{ t.status }}">
+          <td data-label="Node"><a class="node-link" href="/traces/{{ t.trace_id }}"><strong>{{ t.node_id }}</strong>{{ icon("chevron-right", 15) }}</a></td>
+          <td data-label="Recorded"><time class="recorded-time" datetime="{{ t.timestamp }}" title="{{ t.timestamp }}"><span>{{ t.timestamp[:10] }}</span><span>{{ t.timestamp[11:16] }}</span></time></td>
+          <td data-label="Route"><code class="route-value">{{ t.original_route }}</code></td>
+          <td data-label="Stability">{{ stability_badge(t.stability) }}</td>
+          <td data-label="Entropy" class="mono numeric">{{ "%.2f"|format(t.entropy_score) }}</td>
+          <td data-label="Cost" class="mono numeric">{% if t.get("cost_usd") is not none %}${{ "%.4f"|format(t.cost_usd) }}{% else %}—{% endif %}</td>
+          <td data-label="Status">{{ run_status(t.status) }}</td>
+          <td data-label="Failure">{% if t.failure_category and t.failure_category != "none" %}<a class="failure-link" href="/failures?failure_category={{ t.failure_category }}">{{ t.failure_category|replace("_", " ") }}</a>{% else %}<span class="muted-cell">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="state state-empty">
+    <span class="state-icon">{{ icon("search", 22) }}</span>
+    <div><h3>No traces match the current filters.</h3><p>{% if filters_qs %}Try widening the time range or clearing a filter.{% else %}Traced routing decisions will appear here as your agent sends them to the collector.{% endif %}</p>{% if filters_qs %}<a class="button button-secondary" href="/">Clear filters</a>{% endif %}</div>
+  </div>
   {% endif %}
-  {% if traces|length == limit %}
-  <button
-    hx-get="/?{{ filters_qs }}{% if filters_qs %}&{% endif %}limit={{ limit }}&offset={{ offset + limit }}"
-    hx-target="#trace-rows"
-    hx-push-url="true"
-  >Next &raquo;</button>
-  {% endif %}
-</div>
+</section>
+
+<nav class="pagination" aria-label="Trace pages">
+  <div>
+    {% set prev_offset = offset - limit %}
+    {% if prev_offset >= 0 %}<a class="button button-secondary" href="/?{{ filters_qs }}{% if filters_qs %}&{% endif %}limit={{ limit }}&offset={{ prev_offset }}" hx-get="/?{{ filters_qs }}{% if filters_qs %}&{% endif %}limit={{ limit }}&offset={{ prev_offset }}" hx-target="#trace-rows" hx-push-url="true" hx-indicator="#trace-loading">{{ icon("chevron-left", 16) }}Previous</a>{% else %}<span class="button button-secondary disabled" aria-disabled="true">{{ icon("chevron-left", 16) }}Previous</span>{% endif %}
+    {% if traces|length == limit %}<a class="button button-secondary" href="/?{{ filters_qs }}{% if filters_qs %}&{% endif %}limit={{ limit }}&offset={{ offset + limit }}" hx-get="/?{{ filters_qs }}{% if filters_qs %}&{% endif %}limit={{ limit }}&offset={{ offset + limit }}" hx-target="#trace-rows" hx-push-url="true" hx-indicator="#trace-loading">Next{{ icon("chevron-right", 16) }}</a>{% else %}<span class="button button-secondary disabled" aria-disabled="true">Next{{ icon("chevron-right", 16) }}</span>{% endif %}
+  </div>
+  <span>Up to {{ limit }} traces per page</span>
+</nav>

@@ -1,0 +1,9 @@
+{% from "_ui.html" import icon %}
+<div class="state state-error" role="alert">
+  <span class="state-icon">{{ icon("failures", 22) }}</span>
+  <div>
+    <h2>Collector unavailable</h2>
+    <p>Conntrail could not retrieve this view. Your filters and recorded traces have not been changed.</p>
+    <a class="button button-secondary" href="{{ request.url }}">Try again</a>
+  </div>
+</div>

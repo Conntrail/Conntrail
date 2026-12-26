@@ -1,30 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Failures — Conntrail{% endblock %}
 {% block content %}
-<div class="page-head">
+<header class="page-head">
   <div>
-    <p class="eyebrow">Failure classification</p>
+    <p class="eyebrow">Failure triage</p>
     <h1>Failures</h1>
-    <p class="page-sub">Traces grouped by signals Conntrail observed: exceptions, retry loops, timeouts, and missing route signals.</p>
+    <p class="page-sub">Investigate execution errors and missing route signals using the categories recorded by the collector.</p>
   </div>
-</div>
-
-<div class="failure-tiles">
-  {% for c in failure_categories %}
-  <a
-    class="tile tile-{{ c }} {% if selected_category == c %}selected{% endif %}"
-    href="/failures?failure_category={{ c }}"
-    hx-get="/failures?failure_category={{ c }}"
-    hx-target="#failure-rows"
-    hx-push-url="true"
-  >
-    <span class="tile-count">{{ counts.get(c, 0) }}{% if counts.get(c, 0) >= count_sample_limit %}+{% endif %}</span>
-    <span class="tile-label">{{ c }}</span>
-  </a>
-  {% endfor %}
-</div>
-
-<div id="failure-rows">
-  {% include "_failure_rows.html" %}
+  <span class="page-meta">Up to {{ count_sample_limit }} records sampled per category</span>
+</header>
+<div id="failure-content">
+  {% include "_failure_content.html" %}
 </div>
 {% endblock %}

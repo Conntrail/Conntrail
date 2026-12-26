@@ -1,0 +1,13 @@
+{% from "_ui.html" import icon %}
+<section class="failure-overview" aria-label="Failure categories">
+  <div class="section-heading"><div><h2 id="failure-overview-title" tabindex="-1">Observed failure signals</h2><p>{{ counts.values()|sum }} records across the sampled categories</p></div></div>
+  <nav class="failure-categories" aria-label="Filter failures by category">
+    {% for c in failure_categories %}
+    <a class="failure-category{% if selected_category == c %} selected{% endif %}" href="/failures?failure_category={{ c }}" hx-get="/failures?failure_category={{ c }}" hx-target="#failure-content" hx-push-url="true" hx-indicator="#failure-loading"{% if selected_category == c %} aria-current="page"{% endif %}>
+      <span>{{ c|replace("_", " ")|capitalize }}</span><strong>{{ counts.get(c, 0) }}{% if counts.get(c, 0) >= count_sample_limit %}+{% endif %}</strong>{{ icon("chevron-right", 16) }}
+    </a>
+    {% endfor %}
+  </nav>
+  <div class="loading-indicator htmx-indicator" id="failure-loading" role="status"><span class="spinner" aria-hidden="true"></span>Updating failures…</div>
+</section>
+<div id="failure-rows">{% include "_failure_rows.html" %}</div>

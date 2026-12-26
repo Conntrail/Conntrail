@@ -1,86 +1,65 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon %}
 {% block title %}Cost — Conntrail{% endblock %}
 {% block content %}
-<div class="page-head">
+<header class="page-head">
   <div>
     <p class="eyebrow">Cost telemetry</p>
-    <h1>Cost</h1>
-    <p class="page-sub">Per-node token usage, cache efficiency, and estimated cost over the
-    last {{ scanned_traces }} traces. Cost figures are estimates from the SDK's price
-    table — treat them as signals, not invoices.</p>
+    <h1>Cost efficiency</h1>
+    <p class="page-sub">See where tokens and estimated spend are going, and where cache efficiency can improve.</p>
   </div>
-</div>
+  <span class="page-meta">Last {{ scanned_traces }} trace{{ "s" if scanned_traces != 1 else "" }}</span>
+</header>
 
 {% if nodes %}
-<div class="table-wrap">
-<table class="trace-table compact-table">
-  <thead>
-    <tr>
-      <th>Node</th>
-      <th>Traces</th>
-      <th>LLM calls</th>
-      <th>Input tok</th>
-      <th>Cache hit</th>
-      <th>Cache writes</th>
-      <th>Output tok</th>
-      <th>Est. cost (total)</th>
-      <th>Mean cost</th>
-      <th>Mean latency</th>
-      <th>Cost warnings</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for n in nodes %}
-    <tr>
-      <td><strong>{{ n.node_id }}</strong></td>
-      <td class="mono">{{ n.trace_count }}</td>
-      <td class="mono">{{ n.llm_call_count or "—" }}</td>
-      <td class="mono">{{ n.input_tokens or "—" }}</td>
-      <td class="mono">
-        {% if n.cache_hit_ratio is not none %}{{ "%.0f%%"|format(n.cache_hit_ratio * 100) }}{% else %}—{% endif %}
-      </td>
-      <td class="mono">{{ n.cache_write_tokens or "—" }}</td>
-      <td class="mono">{{ n.output_tokens or "—" }}</td>
-      <td class="mono">{% if n.total_cost_usd %}${{ "%.4f"|format(n.total_cost_usd) }}{% else %}—{% endif %}</td>
-      <td class="mono">
-        {% if n.mean_cost_usd is not none %}${{ "%.6f"|format(n.mean_cost_usd) }}{% else %}—{% endif %}
-      </td>
-      <td class="mono">
-        {% if n.mean_latency_ms is not none %}{{ "%.1f ms"|format(n.mean_latency_ms) }}{% else %}—{% endif %}
-      </td>
-      <td>{% if n.cost_warning_count %}<span class="chip chip-failure">{{ n.cost_warning_count }} warning{{ "s" if n.cost_warning_count != 1 else "" }}</span>{% else %}—{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-</div>
+<section class="page-overview cost-overview" aria-label="Cost summary">
+  <div class="summary-metrics">
+    <div class="summary-metric" aria-label="${{ "%.4f"|format(totals.cost) }} estimated cost across {{ nodes|length }} nodes"><span class="metric-label">Estimated spend</span><strong class="metric-currency">${{ "%.4f"|format(totals.cost) }}</strong><span class="metric-note">across {{ nodes|length }} nodes</span></div>
+    <div class="summary-metric" aria-label="{{ totals.tokens }} total input and output tokens"><span class="metric-label">Token volume</span><strong>{{ "{:,}".format(totals.tokens) }}</strong><span class="metric-note">input + output</span></div>
+    <div class="summary-metric"><span class="metric-label">Nodes reporting</span><strong>{{ nodes|length }}</strong><span class="metric-note">with captured telemetry</span></div>
+    <div class="summary-metric{% if totals.warnings %} metric-warning{% endif %}" aria-label="{{ totals.warnings }} cost warnings"><span class="metric-label">Cost findings</span><strong>{{ totals.warnings }}</strong><span class="metric-note">warnings to review</span></div>
+  </div>
+</section>
+
+<section class="data-section" aria-labelledby="node-cost-title">
+  <div class="section-heading table-heading"><div><h2 id="node-cost-title">Cost by node</h2><p>Aggregate usage and per-trace efficiency</p></div><span class="section-meta">USD estimates</span></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Per-node cost table">
+    <table class="data-table cost-table">
+      <thead><tr><th>Node</th><th class="numeric">Traces</th><th class="numeric">LLM calls</th><th class="numeric">Input tokens</th><th>Cache hit rate</th><th class="numeric">Cache writes</th><th class="numeric">Output tokens</th><th class="numeric">Total cost</th><th class="numeric">Mean cost</th><th class="numeric">Mean latency</th><th>Findings</th></tr></thead>
+      <tbody>
+        {% for n in nodes %}
+        <tr>
+          <td><strong class="node-name">{{ n.node_id }}</strong></td>
+          <td class="mono numeric">{{ n.trace_count }}</td>
+          <td class="mono numeric">{{ n.llm_call_count or "—" }}</td>
+          <td class="mono numeric">{{ "{:,}".format(n.input_tokens) if n.input_tokens else "—" }}</td>
+          <td>{% if n.cache_hit_ratio is not none %}<div class="cache-rate"><span class="mono">{{ "%.0f%%"|format(n.cache_hit_ratio * 100) }}</span><span class="cache-track" aria-hidden="true"><span style="width: {{ n.cache_hit_ratio * 100 }}%"></span></span></div>{% else %}—{% endif %}</td>
+          <td class="mono numeric">{{ "{:,}".format(n.cache_write_tokens) if n.cache_write_tokens else "—" }}</td>
+          <td class="mono numeric">{{ "{:,}".format(n.output_tokens) if n.output_tokens else "—" }}</td>
+          <td class="mono numeric cost-value">{% if n.total_cost_usd %}${{ "%.4f"|format(n.total_cost_usd) }}{% else %}—{% endif %}</td>
+          <td class="mono numeric">{% if n.mean_cost_usd is not none %}${{ "%.6f"|format(n.mean_cost_usd) }}{% else %}—{% endif %}</td>
+          <td class="mono numeric">{% if n.mean_latency_ms is not none %}{{ "%.1f ms"|format(n.mean_latency_ms) }}{% else %}—{% endif %}</td>
+          <td>{% if n.cost_warning_count %}<span class="finding-count">{{ n.cost_warning_count }} warning{{ "s" if n.cost_warning_count != 1 else "" }}</span>{% else %}<span class="muted-cell">—</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% else %}
-<p class="empty">No cost telemetry yet — traces produced with capture_cost=True
-(the default) report tokens, cache hits, and estimated cost here.</p>
+<div class="state state-empty"><span class="state-icon">{{ icon("cost", 22) }}</span><div><h2>No cost telemetry yet</h2><p>Traces produced with <code>capture_cost=True</code> (the default) report tokens, cache hits, and estimated cost here.</p><a class="button button-secondary" href="/">View traces</a></div></div>
 {% endif %}
 
 {% if shared_prompt_blocks %}
-<section class="panel">
-  <h2>Shared instruction blocks across nodes</h2>
-  <p class="page-sub">The same instruction block (by content fingerprint) is sent by
-  multiple nodes — a shared, cacheable prefix candidate. Keeping it byte-identical
-  and first in each prompt lets every node reuse the same cached KV state.</p>
-  <div class="table-wrap">
-  <table class="trace-table compact-table">
-    <thead>
-      <tr><th>Block hash</th><th>Nodes</th><th>Occurrences</th></tr>
-    </thead>
-    <tbody>
-      {% for b in shared_prompt_blocks %}
-      <tr>
-        <td><code>{{ b.hash }}</code></td>
-        <td>{{ b.node_ids|join(", ") }}</td>
-        <td class="mono">{{ b.occurrences }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<section class="panel shared-blocks">
+  <div class="section-heading"><div><h2>Shared instruction blocks</h2><p>Identical prompt content sent by multiple nodes, ordered by reuse potential</p></div><span class="section-meta">Cache opportunities</span></div>
+  <p class="section-description">Keep these instructions byte-identical and at the start of each prompt so nodes can reuse cached KV state.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Shared instruction blocks">
+    <table class="data-table"><thead><tr><th>Block fingerprint</th><th>Used by</th><th class="numeric">Occurrences</th></tr></thead><tbody>
+      {% for b in shared_prompt_blocks %}<tr><td><code class="hash-value">{{ b.hash }}</code></td><td>{{ b.node_ids|join(", ") }}</td><td class="mono numeric">{{ b.occurrences }}</td></tr>{% endfor %}
+    </tbody></table>
   </div>
 </section>
 {% endif %}
+<p class="footnote">{{ icon("info", 15) }}Costs are estimated from the SDK price table. Use them as optimization signals rather than invoices.</p>
 {% endblock %}

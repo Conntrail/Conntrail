@@ -1,39 +1,59 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon %}
 {% block title %}Trace Explorer — Conntrail{% endblock %}
 {% block content %}
-<div class="page-head">
+<header class="page-head">
   <div>
-    <p class="eyebrow">Observability</p>
+    <p class="eyebrow">Decision observability</p>
     <h1>Trace Explorer</h1>
-    <p class="page-sub">Filter routing decisions and inspect stability, cost, and failures.</p>
+    <p class="page-sub">Find routing decisions that need review, then inspect the evidence behind each result.</p>
   </div>
-  <span class="page-meta">{{ traces|length }} trace{{ "s" if traces|length != 1 else "" }} shown</span>
-</div>
+</header>
 
-<form
-  class="filters"
-  hx-get="/"
-  hx-target="#trace-rows"
-  hx-push-url="true"
-  hx-trigger="change, submit"
->
-  <input type="text" name="node_id" placeholder="node_id" value="{{ filters.node_id or '' }}" aria-label="Node id">
-  <select name="stability" aria-label="Stability">
-    <option value="">any stability</option>
-    {% for s in stabilities %}
-    <option value="{{ s }}" {% if filters.stability == s %}selected{% endif %}>{{ s }}</option>
-    {% endfor %}
-  </select>
-  <select name="failure_category" aria-label="Failure category">
-    <option value="">any failure_category</option>
-    {% for c in failure_categories %}
-    <option value="{{ c }}" {% if filters.failure_category == c %}selected{% endif %}>{{ c }}</option>
-    {% endfor %}
-  </select>
-  <input type="text" name="since" placeholder="since (ISO 8601)" value="{{ filters.since or '' }}" aria-label="Since">
-  <input type="text" name="until" placeholder="until (ISO 8601)" value="{{ filters.until or '' }}" aria-label="Until">
-  <button type="submit">Filter</button>
-</form>
+<section class="filter-panel" aria-labelledby="trace-filter-title">
+  <div class="filter-heading">
+    <div>{{ icon("filter", 18) }}<h2 id="trace-filter-title">Refine traces</h2><span>Results update when a filter changes</span></div>
+    <span id="filter-reset">{% if filters_qs %}<a class="text-link" href="/">Clear filters</a>{% endif %}</span>
+  </div>
+  <form
+    class="filters"
+    hx-get="/"
+    hx-target="#trace-rows"
+    hx-push-url="true"
+    hx-trigger="submit, change from:select"
+    hx-sync="this:replace"
+    hx-indicator="#trace-loading"
+  >
+    <div class="field field-node">
+      <label for="filter-node">Node ID</label>
+      <input id="filter-node" type="search" name="node_id" placeholder="e.g. support_router" value="{{ filters.node_id or '' }}" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="filter-stability">Stability</label>
+      <select id="filter-stability" name="stability">
+        <option value="">All stability levels</option>
+        {% for s in stabilities %}<option value="{{ s }}" {% if filters.stability == s %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-failure">Failure</label>
+      <select id="filter-failure" name="failure_category">
+        <option value="">All categories</option>
+        {% for c in failure_categories %}<option value="{{ c }}" {% if filters.failure_category == c %}selected{% endif %}>{{ c|replace("_", " ")|capitalize }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field field-date">
+      <label for="filter-since">From <span>ISO 8601</span></label>
+      <input id="filter-since" type="text" name="since" placeholder="2026-12-01T00:00:00Z" value="{{ filters.since or '' }}" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field field-date">
+      <label for="filter-until">Until <span>ISO 8601</span></label>
+      <input id="filter-until" type="text" name="until" placeholder="2026-12-24T00:00:00Z" value="{{ filters.until or '' }}" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="button button-primary filter-submit" type="submit">{{ icon("search", 17) }}Apply</button>
+  </form>
+  <div class="loading-indicator htmx-indicator" id="trace-loading" role="status"><span class="spinner" aria-hidden="true"></span>Updating traces…</div>
+</section>
 
 <div id="trace-rows">
   {% include "_trace_rows.html" %}

@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import FastAPI
+import httpx
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -33,6 +34,16 @@ def create_app(collector_client: CollectorClient | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
     app.include_router(router)
+
+    @app.exception_handler(httpx.HTTPError)
+    async def collector_unavailable(request: Request, exc: httpx.HTTPError):
+        template = "_error_state.html" if "HX-Request" in request.headers else "error.html"
+        return app.state.templates.TemplateResponse(
+            request,
+            template,
+            {"error": str(exc)},
+            status_code=503,
+        )
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:

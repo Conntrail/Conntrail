@@ -1,7 +1,7 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon %}
 {% block title %}Trace not found — Conntrail{% endblock %}
 {% block content %}
-<h1>Trace not found</h1>
-<p>No trace with id <code>{{ trace_id }}</code>.</p>
-<p><a href="/">&laquo; Back to trace list</a></p>
+<header class="page-head"><div><p class="eyebrow">Trace detail</p><h1>Trace not found</h1></div></header>
+<div class="state state-empty"><span class="state-icon">{{ icon("search", 22) }}</span><div><h2>This record is unavailable</h2><p>No trace with id <code>{{ trace_id }}</code> exists in the collector.</p><a class="button button-secondary" href="/">{{ icon("arrow-left", 16) }}Back to Trace Explorer</a></div></div>
 {% endblock %}

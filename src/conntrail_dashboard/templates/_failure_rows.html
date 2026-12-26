@@ -1,28 +1,31 @@
+{% from "_ui.html" import icon %}
 {% if selected_category %}
-<div class="table-wrap">
-<table class="trace-table">
-  <thead>
-    <tr>
-      <th>Node</th>
-      <th>Timestamp</th>
-      <th>Error type</th>
-      <th>Error message</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for t in traces %}
-    <tr>
-      <td><a href="/traces/{{ t.trace_id }}"><strong>{{ t.node_id }}</strong></a></td>
-      <td class="mono muted-cell nowrap">{{ t.timestamp }}</td>
-      <td><span class="chip chip-failure">{{ t.error_type or "—" }}</span></td>
-      <td>{{ t.error_message or "—" }}</td>
-    </tr>
-    {% else %}
-    <tr><td colspan="4" class="empty">No traces in this category.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-</div>
+<section class="data-section" aria-labelledby="failure-results-title">
+  <div class="section-heading table-heading">
+    <div><h2 id="failure-results-title" tabindex="-1">{{ selected_category|replace("_", " ")|capitalize }}</h2><p>{{ traces|length }} record{{ "s" if traces|length != 1 else "" }} in this page</p></div>
+    <a class="text-link" href="/failures" hx-get="/failures" hx-target="#failure-content" hx-push-url="true" hx-indicator="#failure-loading">Clear selection</a>
+  </div>
+  {% if traces %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="{{ selected_category }} failure records">
+    <table class="data-table failure-table">
+      <thead><tr><th>Node</th><th>Recorded <span class="th-note">UTC</span></th><th>Error type</th><th>Error message</th><th aria-label="Inspect trace"></th></tr></thead>
+      <tbody>
+        {% for t in traces %}
+        <tr>
+          <td><a class="node-link" href="/traces/{{ t.trace_id }}"><strong>{{ t.node_id }}</strong></a></td>
+          <td><time class="recorded-time" datetime="{{ t.timestamp }}" title="{{ t.timestamp }}"><span>{{ t.timestamp[:10] }}</span><span>{{ t.timestamp[11:16] }}</span></time></td>
+          <td><code class="error-type">{{ t.error_type or "—" }}</code></td>
+          <td class="error-message">{{ t.error_message or "No error message was recorded for this category." }}</td>
+          <td><a class="icon-link" href="/traces/{{ t.trace_id }}" aria-label="Inspect {{ t.node_id }} trace">{{ icon("arrow-up-right", 17) }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="state state-empty"><span class="state-icon">{{ icon("check", 22) }}</span><div><h3>No traces in this category.</h3><p>No matching failures were found in the sampled records.</p></div></div>
+  {% endif %}
+</section>
 {% else %}
-<p class="empty">Select a category above to see its traces.</p>
+<div class="state state-empty state-select"><span class="state-icon">{{ icon("failures", 22) }}</span><div><h2>Select a category to investigate</h2><p>Choose a failure signal above to see the matching traces and error evidence.</p></div></div>
 {% endif %}

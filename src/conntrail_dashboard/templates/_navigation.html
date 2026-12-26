@@ -1,0 +1,16 @@
+{% from "_ui.html" import icon %}
+<nav class="primary-nav" aria-label="Primary navigation">
+  <p class="nav-label">Workspace</p>
+  <a href="/" aria-label="Traces"{% if current_path == "/" or current_path.startswith("/traces/") %} class="active" aria-current="page"{% endif %}>
+    {{ icon("traces") }}<span>Traces</span>
+  </a>
+  <a href="/failures" aria-label="Failures"{% if current_path == "/failures" %} class="active" aria-current="page"{% endif %}>
+    {{ icon("failures") }}<span>Failures</span>
+  </a>
+  <a href="/cost" aria-label="Cost"{% if current_path == "/cost" %} class="active" aria-current="page"{% endif %}>
+    {{ icon("cost") }}<span>Cost</span>
+  </a>
+  <a href="/before-after" aria-label="Optimization"{% if current_path == "/before-after" %} class="active" aria-current="page"{% endif %}>
+    {{ icon("optimization") }}<span>Optimization</span>
+  </a>
+</nav>

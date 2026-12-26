@@ -99,11 +99,11 @@ async def trace_list(
     offset: int = Query(0, ge=0),
 ):
     data = await _collector(request).list_traces(
-        node_id=node_id,
-        stability=stability,
-        failure_category=failure_category,
-        since=since,
-        until=until,
+        node_id=node_id or None,
+        stability=stability or None,
+        failure_category=failure_category or None,
+        since=since or None,
+        until=until or None,
         limit=limit,
         offset=offset,
     )
@@ -114,8 +114,18 @@ async def trace_list(
         "since": since,
         "until": until,
     }
+    traces = data["traces"]
+    costs = [trace["cost_usd"] for trace in traces if trace.get("cost_usd") is not None]
     context = {
-        "traces": data["traces"],
+        "traces": traces,
+        "page_summary": {
+            "fragile": sum(1 for trace in traces if trace.get("stability") == "fragile"),
+            "review": sum(1 for trace in traces if trace.get("stability") in ("fragile", "boundary")),
+            "errors": sum(1 for trace in traces if trace.get("status") == "error"),
+            "cost": sum(costs) if costs else None,
+            "confident": sum(1 for trace in traces if trace.get("stability") == "confident"),
+            "boundary": sum(1 for trace in traces if trace.get("stability") == "boundary"),
+        },
         "limit": data["limit"],
         "offset": data["offset"],
         "filters": filters,
@@ -171,7 +181,7 @@ async def failure_view(
         "selected_category": failure_category,
         "count_sample_limit": _COUNT_SAMPLE_LIMIT,
     }
-    return _render(request, "failure_view.html", "_failure_rows.html", context)
+    return _render(request, "failure_view.html", "_failure_content.html", context)
 
 
 def _attempt_summary(attempt: dict[str, Any]) -> dict[str, Any]:
@@ -418,11 +428,17 @@ async def before_after(request: Request, run_id: str | None = None):
 @router.get("/cost", response_class=HTMLResponse)
 async def cost_view(request: Request):
     summary = await _collector(request).get_cost_summary()
+    nodes = summary["nodes"]
     return request.app.state.templates.TemplateResponse(
         request,
         "cost_view.html",
         {
-            "nodes": summary["nodes"],
+            "nodes": nodes,
+            "totals": {
+                "cost": sum(node.get("total_cost_usd") or 0 for node in nodes),
+                "tokens": sum((node.get("input_tokens") or 0) + (node.get("output_tokens") or 0) for node in nodes),
+                "warnings": sum(node.get("cost_warning_count") or 0 for node in nodes),
+            },
             "shared_prompt_blocks": summary["shared_prompt_blocks"],
             "scanned_traces": summary["scanned_traces"],
         },

@@ -3,23 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <title>{% block title %}Conntrail{% endblock %}</title>
-  <script src="https://cdn.jsdelivr.net/npm/htmx.org@1.9.12/dist/htmx.min.js"></script>
+  <link rel="preload" href="/static/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@1.9.12/dist/htmx.min.js"></script>
+  <script defer src="/static/app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>Conntrail <span class="brand-tag">dashboard</span></a>
-    {% set current_path = request.url.path if request else "" %}
-    <nav>
-      <a href="/"{% if current_path == "/" %} class="active"{% endif %}>Trace Explorer</a>
-      <a href="/failures"{% if current_path == "/failures" %} class="active"{% endif %}>Failures</a>
-      <a href="/cost"{% if current_path == "/cost" %} class="active"{% endif %}>Cost</a>
-      <a href="/before-after"{% if current_path == "/before-after" %} class="active"{% endif %}>Before/After</a>
-    </nav>
+  {% from "_ui.html" import icon %}
+  {% set current_path = request.url.path if request else "" %}
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Conntrail dashboard home">
+      <svg class="brand-symbol" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 9h8l4 7h6M7 23h8l4-7"/><circle cx="6" cy="9" r="3"/><circle cx="6" cy="23" r="3"/><circle cx="26" cy="9" r="3"/></svg>
+      <span class="brand-word">Conntrail</span>
+    </a>
+    {% include "_navigation.html" %}
+    <div class="sidebar-note">
+      <span class="sidebar-note-mark" aria-hidden="true"></span>
+      <div><strong>Decision intelligence</strong><span>Observe. Explain. Improve.</span></div>
+    </div>
+  </aside>
+
+  <header class="mobile-topbar">
+    <a class="brand" href="/" aria-label="Conntrail dashboard home">
+      <svg class="brand-symbol" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 9h8l4 7h6M7 23h8l4-7"/><circle cx="6" cy="9" r="3"/><circle cx="6" cy="23" r="3"/><circle cx="26" cy="9" r="3"/></svg>
+      <span class="brand-word">Conntrail</span>
+    </a>
+    <details class="mobile-menu">
+      <summary class="icon-button" aria-label="Open navigation">{{ icon("menu") }}</summary>
+      <div class="mobile-menu-panel">
+        <div class="mobile-menu-head"><span>Navigate</span><span class="menu-hint">Esc to close</span></div>
+        {% include "_navigation.html" %}
+      </div>
+    </details>
   </header>
-  <main class="page">
+
+  <main class="page" id="main-content" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <template id="network-error-state">{% include "_error_state.html" %}</template>
 </body>
 </html>
