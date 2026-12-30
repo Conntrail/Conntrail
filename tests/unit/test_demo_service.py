@@ -76,6 +76,7 @@ def test_build_chat_model_passes_explicit_key_per_provider(monkeypatch):
     assert calls[3][1]["api_key"] == "sk-or-test"
     assert calls[3][1]["base_url"] == "https://openrouter.ai/api/v1"
     assert calls[3][1]["stream_usage"] is True
+    assert calls[3][1]["reasoning_effort"] == "none"
 
     assert calls[4][0] == "google"
     assert calls[4][1]["google_api_key"] == "AIza-test"

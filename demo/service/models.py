@@ -109,6 +109,10 @@ def build_chat_model(provider: str, model: str, api_key: str, *, max_tokens: int
             temperature=0.0,
             max_tokens=max_tokens,
             stream_usage=True,
+            # OpenRouter routes some models (e.g. DeepSeek V4.1 Flash) through
+            # reasoning by default; without this, small token budgets are spent
+            # on hidden reasoning and can return empty content.
+            reasoning_effort="none",
         )
     if provider == "google":
         from langchain_google_genai import ChatGoogleGenerativeAI
