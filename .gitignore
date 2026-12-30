@@ -230,3 +230,6 @@ demo/site/.wrangler/
 # HyperFrames local preview/render state (source is committed; artifacts are not)
 demo/*/.hyperframes/
 demo/*/.thumbnails/
+
+# Local verification/redesign screenshots and reports
+artifacts/
