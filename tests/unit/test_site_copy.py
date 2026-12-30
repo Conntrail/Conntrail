@@ -51,9 +51,10 @@ def test_every_page_uses_personal_site_and_apache_license_credit():
 def test_contact_page_has_actual_contact_and_socials():
     text = _read("contact.html")
     assert "https://ibrahimakhtar3@gmail.com" in text or "mailto:ibrahimakhtar3@gmail.com" in text
-    assert "https://github.com/ibzie" in text
     assert "https://www.linkedin.com/in/ibrahim-akhtar-ab543823b/" in text
-    assert "https://x.com/Ibziiee" in text
+    assert "https://ibzie.dev" in text
+    assert "https://x.com/Ibziiee" not in text
+    assert "https://github.com/ibzie" not in text
     assert "I reply by email" in text
 
 
