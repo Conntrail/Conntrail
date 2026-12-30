@@ -199,14 +199,14 @@ Latest executed checks after the GEPA graduation change set (Python 3.14.10, rec
 
 | Check | Command | Result |
 |---|---|---|
-| Pure unit suite | `PYTHONPATH=src .venv/bin/python -m pytest tests/unit -m "not integration" -q` | **655 passed, 7 deselected** |
+| Pure unit suite | `PYTHONPATH=src .venv/bin/python -m pytest tests/unit -m "not integration" -q` | **625 passed, 7 deselected** (main; demo tests live on the `demo` branch) |
 | Lint | `.venv/bin/ruff check .` | clean |
 | Real-DSPy contract unit tests | `pytest tests/unit/test_gepa_contract_real_dspy.py tests/unit/examples/test_gepa_make_lm.py -q` | 8 passed |
 | Provider smoke (OpenRouter) | `CONNTRAIL_GEPA_SMOKE_MODEL=openrouter/deepseek/deepseek-v4.1-flash pytest tests/integration/test_gepa_provider_smoke.py -m integration -q` | 1 passed (2.23 s) |
 | Live suggestion integration | `pytest tests/integration/test_gepa_suggestions_live.py -m "integration or slow" -q` | 1 skipped — `tests/conftest.py::live_llm_available()` recognizes GROQ/ANTHROPIC/OPENAI keys or explicit `LOCAL_LLM_URL`, not OpenRouter-only `.env`; provider smoke above exercised the OpenRouter `lm15` path |
 
 Graduation checklist:
-- GEPA copy on the site/README/docs contains no "Experimental" labels (static copy guard `tests/unit/test_site_copy.py` passes; footer link to `trials.html` retained).
+- GEPA copy on the site/README/docs contains no "Experimental" labels (the static copy guard lives with the site on the `demo` branch; footer link to `trials.html` retained).
 - `examples/gepa/policy_prompt.txt` unchanged (no auto-apply; tested in live integration body).
 - `docs/GEPA.md` has support status, public API, provider matrix, adapter `last_usage` contract, cost scoring, gate/statuses, schema v1 + manifest, review workflow and limitations; README links it with the support status line.
 - Pre-graduation trial artifacts load via `PromptSuggestion.from_dict` with `schema_version="1"`, `manifest={}` (`test_existing_trial_artifacts_load_with_defaults`).

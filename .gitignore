@@ -223,13 +223,5 @@ __marimo__/
 # Local monetization working doc (keep local, do not commit)
 Epics.md
 
-# Cloudflare Pages local dev (wrangler)
-demo/site/node_modules/
-demo/site/.wrangler/
-
-# HyperFrames local preview/render state (source is committed; artifacts are not)
-demo/*/.hyperframes/
-demo/*/.thumbnails/
-
 # Local verification/redesign screenshots and reports
 artifacts/
