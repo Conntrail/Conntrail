@@ -816,6 +816,19 @@
       return control ? control.value.trim() : "";
     }
 
+    function mailtoFallback(data) {
+      var subject = "Conntrail enquiry" + (data.name ? " from " + data.name : "");
+      var body = [
+        "Name: " + data.name,
+        "Email: " + data.email,
+        "Company: " + (data.company || ""),
+        "",
+        data.message
+      ].join("\n");
+      window.location.href = "mailto:ibrahimakhtar3@gmail.com?subject=" +
+        encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    }
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       status.className = "form-status";
@@ -851,18 +864,20 @@
           if (res.ok && res.body.ok) {
             form.reset();
             status.className = "form-status ok";
-            status.textContent = "Thanks. We'll be in touch by email.";
+            status.textContent = "Thanks. I'll be in touch by email.";
           } else if (res.status === 503) {
-            status.className = "form-status err";
-            status.textContent = "The form is not connected yet. Please email hello@ibzie.dev.";
+            status.className = "form-status";
+            status.textContent = "Opening your email app. You can also write to ibrahimakhtar3@gmail.com.";
+            mailtoFallback(data);
           } else {
             status.className = "form-status err";
-            status.textContent = res.body.error || "Something went wrong. Please email hello@ibzie.dev.";
+            status.textContent = res.body.error || "Something went wrong. Please email ibrahimakhtar3@gmail.com.";
           }
         })
         .catch(function () {
-          status.className = "form-status err";
-          status.textContent = "Network error. Please email hello@ibzie.dev.";
+          status.className = "form-status";
+          status.textContent = "Opening your email app. You can also write to ibrahimakhtar3@gmail.com.";
+          mailtoFallback(data);
         })
         .finally(function () { submit.disabled = false; });
     });

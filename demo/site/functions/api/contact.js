@@ -6,7 +6,7 @@
  * never in the repo.
  *
  * Required env (one of):
- *   RESEND_API_KEY      + CONTACT_TO_EMAIL (default hello@ibzie.dev)
+ *   RESEND_API_KEY      + CONTACT_TO_EMAIL (default ibrahimakhtar3@gmail.com)
  *                         + CONTACT_FROM_EMAIL (a verified Resend sender)
  *   CONTACT_WEBHOOK_URL (any endpoint that accepts a JSON POST)
  *
@@ -63,7 +63,7 @@ export async function onRequestPost(context) {
   const text = [
     "Name: " + name,
     "Email: " + email,
-    "Company: " + company || "—",
+    "Company: " + (company || "—"),
     "",
     message
   ].join("\n");
@@ -78,7 +78,7 @@ export async function onRequestPost(context) {
         },
         body: JSON.stringify({
           from: env.CONTACT_FROM_EMAIL || "Conntrail <onboarding@resend.dev>",
-          to: [env.CONTACT_TO_EMAIL || "hello@ibzie.dev"],
+          to: [env.CONTACT_TO_EMAIL || "ibrahimakhtar3@gmail.com"],
           reply_to: email,
           subject: subject,
           text: text

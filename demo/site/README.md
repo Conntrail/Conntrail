@@ -153,13 +153,13 @@ python -m http.server 8080 --directory demo/site
    | Variable | Purpose |
    |---|---|
    | `RESEND_API_KEY` | Resend API key (recommended) |
-   | `CONTACT_TO_EMAIL` | Where enquiries go (default `hello@ibzie.dev`) |
-   | `CONTACT_FROM_EMAIL` | Verified Resend sender, e.g. `Conntrail <hello@ibzie.dev>` |
+   | `CONTACT_TO_EMAIL` | Where enquiries go (default `ibrahimakhtar3@gmail.com`) |
+   | `CONTACT_FROM_EMAIL` | Verified Resend sender on your domain, e.g. `Conntrail <contact@ibzie.dev>` |
    | `CONTACT_WEBHOOK_URL` | Alternative: any JSON webhook (Slack, Zapier, …) |
    | `TURNSTILE_SECRET` | Optional Cloudflare Turnstile bot check |
 
-   If none are set, `/api/contact` returns `503` and the page falls back to the
-   `mailto:hello@ibzie.dev` link.
+   If none are set, `/api/contact` returns `503` and the form opens a pre-filled
+   `mailto:ibrahimakhtar3@gmail.com` draft fallback.
 
 ## Constraints (do not drift)
 
