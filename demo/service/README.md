@@ -26,7 +26,7 @@ for the single request only.
 | `anthropic` | Claude | `claude-haiku-4-5-20251001` | `sk-ant-` | https://console.anthropic.com/settings/keys |
 | `openai` | OpenAI | `gpt-4o-mini` | `sk-` | https://platform.openai.com/api-keys |
 | `groq` | Groq | `llama-3.3-70b-versatile` | `gsk_` | https://console.groq.com/keys |
-| `openrouter` | OpenRouter | `deepseek/deepseek-v4.1-flash` | `sk-or-` | https://openrouter.ai/settings/keys |
+| `openrouter` | OpenRouter | `deepseek/deepseek-v4.1-flash-1214` | `sk-or-` | https://openrouter.ai/settings/keys |
 | `google` | Google Gemini | `gemini-2.0-flash` | `AIza` | https://aistudio.google.com/app/apikey |
 
 `model` is optional in the request and defaults to the provider's default model.

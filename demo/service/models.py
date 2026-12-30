@@ -46,7 +46,7 @@ PROVIDERS: dict[str, ProviderSpec] = {
     "openrouter": ProviderSpec(
         id="openrouter",
         label="OpenRouter",
-        default_model="deepseek/deepseek-v4.1-flash",
+        default_model="deepseek/deepseek-v4.1-flash-1214",
         key_prefix="sk-or-",
         get_key_url="https://openrouter.ai/settings/keys",
     ),
